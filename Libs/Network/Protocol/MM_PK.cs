@@ -2168,7 +2168,11 @@ namespace Network.Protocol
 		public struct PROTO_CHANNELLIST_RESULT
 		{
 			[MarshalAs(UnmanagedType.ByValArray, SizeConst = MM_CHANNEL_MAX_COUNT)]
+#if USE_CS_CHANNELLIST
+			public PROTO_CHANNELLIST_CS[] tChannelList;
+#else
 			public PROTO_CHANNELLIST[] tChannelList;
+#endif
 		}
 
 		[StructLayout(LayoutKind.Sequential, Pack = 1)]

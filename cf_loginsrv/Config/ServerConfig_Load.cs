@@ -42,6 +42,11 @@ namespace cf_loginsrv.Config
         private byte m_byUseGlobalJoin;
         private byte m_byAutoServerSelect;
 
+        // the DEBUG fake game server entry : must be the IP and port cf_gamesrv advertises
+        // in its own ServerInfo.ini (ServerServiceForceIP / ServerServiceForcePort)
+        private string m_szDebugGameServerAddr;
+        private int m_nDebugGameServerPort;
+
         public bool InitConfig()
         {
             try
@@ -154,6 +159,9 @@ namespace cf_loginsrv.Config
 
                 m_byUseGlobalJoin = GetIniValueByte(m_szSrvInfoPath, "MM_SERVER_FUNCTION", "Enable", 0);
                 m_byAutoServerSelect = GetIniValueByte(m_szSrvInfoPath, "MM_SERVER_FUNCTION", "AutoServerSelect", 0);
+
+                m_szDebugGameServerAddr = GetIniValueString(m_szSrvInfoPath, "ServerInfo", "DebugGameServerIP", "127.0.0.1");
+                m_nDebugGameServerPort = GetIniValueInt(m_szSrvInfoPath, "ServerInfo", "DebugGameServerPort", 10009);
 
                 return true;
             }

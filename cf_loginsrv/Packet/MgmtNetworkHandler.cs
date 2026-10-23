@@ -27,9 +27,12 @@ namespace cf_loginsrv.Packet
             }
         }
         
+        // iServerAddr is uint on purpose : GAMESERVER stores inet_addr() as uint, and comparing
+        // that against the packet's int would promote to long, so any IP with the top bit set
+        // (192.168.x.x, 172.16-31.x.x) could never match its own slot.
         private short GetMgmtServerIndex(short sServerHighProperty, short sServerLowProperty,
             short sServerHighLimit, short sServerLowLimit, double dServerHighKillDeath, double dServerLowKilLDeath,
-            int iServerAddr, int iServerPort, byte byPassword, out short sServerDatabaseNo)
+            uint iServerAddr, int iServerPort, byte byPassword, out short sServerDatabaseNo)
         {
             sServerDatabaseNo = -1;
             short sServerIndex = -1;
@@ -100,7 +103,7 @@ namespace cf_loginsrv.Packet
             var sServerIndex = GetMgmtServerIndex(tConnect.m_sServerHighProperty,
                 tConnect.m_sServerLowProperty, tConnect.m_sServerHighLimit,
                 tConnect.m_sServerLowLimit, tConnect.m_dHighLimitKillDeath,
-                tConnect.m_dLowLimitKillDeath, tConnect.m_iRemoteAddrInet,
+                tConnect.m_dLowLimitKillDeath, unchecked((uint) tConnect.m_iRemoteAddrInet),
                 tConnect.m_iRemotePort, tConnect.m_byPassword, out var sServerNo);
 
             CServerLog.GetLogger().info(
@@ -151,6 +154,21 @@ namespace cf_loginsrv.Packet
             }
         }
 
+        // The DEBUG login (CGameNetworkHandler.TryProcessDebugLogin) makes up the connect key itself
+        // and never stores it, so STORE_AUTHKEY_CHECK can only answer INVALID_KEY_VALUE without a
+        // GDBGW - which rejects the very first MMCONNECT. Release builds keep the real check.
+        private static bool CheckAuthKeyValid(long lUSN, string szAuthKey, string szClientIP)
+        {
+#if DEBUG
+            CServerLog.GetLogger().warn(
+                "DEBUG MODE: CHECKLOGIN auth key of USN {0} accepted without GDBGW", lUSN);
+            return true;
+#else
+            return CServerDataManager.CheckAuthKeyValid_ExecuteQuery(
+                lUSN, Encoding.ASCII.GetBytes(szAuthKey), szClientIP);
+#endif
+        }
+
         private void OnMgmtUserInfoUpdate(CLGUserContext cContext, CPacket cPacket)
         {
             PROTO_MGMT_USERINFO_UPDATE tUserInfoUpdate = default;
@@ -170,9 +188,9 @@ namespace cf_loginsrv.Packet
                 {
                     tUserInfoUpdateRet.m_eResult = PROTO_MGMT_USERINFO_UPDATE_RESULT.RESULT.DUPLICATE;
                 }
-                else if (!CServerDataManager.CheckAuthKeyValid_ExecuteQuery(
+                else if (!CheckAuthKeyValid(
                     tUserInfoUpdate.m_lUSN,
-                    Encoding.ASCII.GetBytes(tUserInfoUpdate.m_lKey1 + tUserInfoUpdate.m_lKey2.ToString()), 
+                    tUserInfoUpdate.m_lKey1 + tUserInfoUpdate.m_lKey2.ToString(), 
                     tUserInfoUpdate.m_szClientIP))
                 {
                     tUserInfoUpdateRet.m_eResult = PROTO_MGMT_USERINFO_UPDATE_RESULT.RESULT.INVALID_KEY_VALUE;

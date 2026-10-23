@@ -1,0 +1,6 @@
+# First DB read of PROTOCOL_MMCONNECT (MMCONNECT.ProcessPacket).
+# The connect is refused with MMCONNECT_UNKNOWNERROR when this returns no row.
+# 1 : name, 2 : level byte. The login procedure overwrites both afterwards.
+#result=0
+NICK,LEV,AUTHORITY
+QODERTEST,1,N

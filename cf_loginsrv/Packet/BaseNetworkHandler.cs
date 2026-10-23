@@ -153,8 +153,12 @@ namespace cf_loginsrv.Packet
                         if (CMainServer.m_aGameServers[i].m_nServerConnectCount >= 0)
                             if (CMainServer.m_aGameServers[i].m_bGameServerConnected)
                             {
+                                // Same rule as CopyUpdateServerList(): on this wire 0 means
+                                // "up but not joinable", so an online server never reports the
+                                // empty bucket - otherwise the list row and the periodic update
+                                // row disagree.
                                 tServers[iCurrentId].m_nServerConnectCount = CalculateServerConnectPercentage(
-                                    CMainServer.m_aGameServers[i].m_nServerConnectCount,
+                                    System.Math.Max(CMainServer.m_aGameServers[i].m_nServerConnectCount, 1),
                                     CMainServer.m_aGameServers[i].m_nServerLimitCount);
                                 tServers[iCurrentId].m_nServerLimitCount = 100;
                             }

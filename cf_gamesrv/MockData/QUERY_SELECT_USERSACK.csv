@@ -1,0 +1,22 @@
+# Backpacks, 5 + 6 weapon slots + 2 columns, one row per bag the account owns.
+# 1 : SACK_SRL, 0..6, MAIN_SACK_SRL of the login row points here.
+# 3 / 4 : effect start and end date as yyyyMMddHHmmss.
+# 6..: inven SRL of the equipped weapon, order is main, sub, knife, throw x3 ;
+#      0 lets the server add its free default knife to that slot.
+# 12 : REG_DATE, 13 : EXPIRED_CHECK_DATE.
+# The item code is derived from the SRL (SACK_SRL 0 = D0001) and looked up in the catalogue,
+# so there are only the 4 permanent rows of that table here. Handing back a 5th bag would
+# make the loader stop at the missing code, so the disabled set stays at the four bags.
+# The wire SRL of a bag is its catalogue index minus 2048, see P_SZ.MAX_ITEM_10.
+# The first three bags (1, 2, 3) are enabled - that is what a 1.0 account owns from the
+# start, and the auto fill loop below them only reaches for index 4 and up, so nothing else
+# appears. D0004, the 4th bag the real test account ended up with, stays commented. With no
+# slot filled in SACK_SLOTS every bag carries only the free default knife C0006, which is the
+# initial equipment. Empty this table (and USERCHAR) to get the new-user buy window back.
+# Drop a # to hand back one more bag, then restart gamesrv - no rebuild.
+#result=0
+SACK_SRL,c2,EFF_START_DATE,EFF_END_DATE,c5,SLOT1,SLOT2,SLOT3,SLOT4,SLOT5,SLOT6,REG_DATE,EXPIRED_CHECK_DATE
+0,,20261020120000,30001231235959,,0,0,0,0,0,0,20261020120000,00000000000000
+1,,20261020120000,30001231235959,,0,0,0,0,0,0,20261020120000,00000000000000
+2,,20261020120000,30001231235959,,0,0,0,0,0,0,20261020120000,00000000000000
+#3,,20261020120000,30001231235959,,0,0,0,0,0,0,20261020120000,00000000000000

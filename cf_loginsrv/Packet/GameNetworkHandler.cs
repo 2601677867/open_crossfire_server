@@ -30,7 +30,10 @@ namespace cf_loginsrv.Packet
 #if DEBUG
         private const string DEBUG_ADMIN_ID = "admin";
         private const string DEBUG_ADMIN_PASSWORD = "admin";
-        private const long DEBUG_ADMIN_USN = -10001;
+        // Must stay positive: 1.0 reserves USN <= 0 for bots (the room slot filler uses -1), and
+        // cf_gamesrv closes the socket on any PROTOCOL_CHATTING/PROTOCOL_SUPERVISOR packet from a
+        // user whose nUserID <= 0. 1 is the account the MockData fixtures were cloned from.
+        private const long DEBUG_ADMIN_USN = 1;
         private const int DEBUG_ADMIN_GAME_POINT = 90000;
 
         private bool TryProcessDebugLogin(CLGUserContext cContext, PROTO_REQUEST_CONNECT tReqConnect)
@@ -1237,9 +1240,27 @@ namespace cf_loginsrv.Packet
 
         private void OnServerConnectRequest(CLGUserContext cContext, CPacket cPacket)
         {
+            // The 1.0 client sends a 9-byte request while this 3.0 struct is 6 bytes
+            // (short + enum, Pack = 1), and CopyFromUserDataArea demands an exact match,
+            // so PROTOCOL_ASSERT threw and the client never received a result. Read the
+            // prefix instead; only m_sServerID is used below.
             PROTO_REQUEST_SERVER_CONNECT_REQUEST tServerConnect = default;
-            PROTOCOL_ASSERT( cPacket.CopyFromUserDataArea(ref tServerConnect) );
-            
+            if (cPacket.CopyFromUserDataAreaRanged(ref tServerConnect) <= 0)
+            {
+                CServerLog.GetLogger().error(
+                    "[CGameNetworkHandler::OnServerConnectRequest] packet too small, size = {0}",
+                    cPacket.GetReceivedSize());
+                return;
+            }
+
+            // 1.0 reads only the 2-byte serverID here (cf_loginsrv.exe 0x40ca3d pushes $0x2),
+            // so m_nAutoFuncID is whatever the tail buffer held - don't print it as if it meant
+            // something.
+            CServerLog.GetLogger().debug(
+                "[CGameNetworkHandler::OnServerConnectRequest] serverID = {0}, frame = {1}",
+                tServerConnect.m_sServerID,
+                BitConverter.ToString(cPacket.GetPacketData()));
+
             var tServerConnectRet = new PROTO_REQUEST_SERVER_CONNECT_RESULT();
 
             GetServerUserCountLimit(tServerConnect.m_sServerID, 
@@ -1249,7 +1270,9 @@ namespace cf_loginsrv.Packet
             {
                 cContext.tStatInfo.nStatus = 20;
                 tServerConnectRet.m_eResult = PROTO_REQUEST_SERVER_CONNECT_RESULT.CONNECTRESULT.SUCCESS;
-                tServerConnectRet.m_nSelectIndex = -1;
+                // 1.0 memsets the whole reply and never touches the dword at +4, so this slot
+                // goes on the wire as 0 rather than the 3.0 -1 select index.
+                tServerConnectRet.m_nSelectIndex = 0;
                 
                 tServerConnectRet.tProtoReturnInfo.lTimeStamp = NativeUtil.GetTimestamp();
                 tServerConnectRet.tProtoReturnInfo.szPartKeyDay = cContext.tStatInfo.szDayPartKey;
@@ -1286,6 +1309,13 @@ namespace cf_loginsrv.Packet
             cPacket.SetFirstClass(PROTOCOL_LOGIN_FIRST_CLASS);
             cPacket.SetSecondClass(PROTOCOL_REQUEST_SERVER_CONNECT_RESULT);
             cPacket.CopyToUserDataArea(tServerConnectRet);
+#if DEBUG
+            // The client echoes this body back to cf_gamesrv inside MMCONNECT, so the exact
+            // bytes are what gamesrv uses to locate PROTO_RETURN_INFO in that packet.
+            CServerLog.GetLogger().debug(
+                "[CGameNetworkHandler::OnServerConnectRequest] reply frame = {0}",
+                BitConverter.ToString(cPacket.GetPacketData()));
+#endif
             CServer.SendMessage(cContext, cPacket);
         }
 

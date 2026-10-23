@@ -52,6 +52,12 @@ namespace cf_loginsrv
             CheckStructSize("PROTO_REQUEST_UPDATE_RESULT",
                 System.Runtime.InteropServices.Marshal.SizeOf(
                     typeof(Network.Protocol.LG_PK.PROTO_REQUEST_UPDATE_RESULT)), 1200);
+            CheckStructSize("PROTO_RETURN_INFO",
+                System.Runtime.InteropServices.Marshal.SizeOf(
+                    typeof(Network.ProtocolStruct.PROTO_RETURN_INFO)), 200);
+            CheckStructSize("PROTO_REQUEST_SERVER_CONNECT_RESULT",
+                System.Runtime.InteropServices.Marshal.SizeOf(
+                    typeof(Network.Protocol.LG_PK.PROTO_REQUEST_SERVER_CONNECT_RESULT)), 208);
         }
 
         private static void CheckStructSize(string szName, int nSize, int nExpected)

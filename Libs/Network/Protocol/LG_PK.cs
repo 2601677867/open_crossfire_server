@@ -225,7 +225,11 @@ namespace Network.Protocol
             }
             
             public CONNECTRESULT m_eResult;
-            public short m_nSelectIndex;
+            // 1.0 memsets 208 bytes for this reply and starts PROTO_RETURN_INFO at +8:
+            // cf_loginsrv.exe 0x40ca27 does memset(buf, 0, 0xd0), its server-full branch stores
+            // result 2 at +0 (0x40cac6) and every field copy below writes from +8 on. The dword
+            // at +4 is never written, so this slot is not the 3.0 select index.
+            public int m_nSelectIndex;
             public PROTO_RETURN_INFO tProtoReturnInfo;
         }
         

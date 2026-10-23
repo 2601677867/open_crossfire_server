@@ -1,0 +1,8 @@
+.DS_Store
+*.user
+.vs/
+
+# msbuild intermediates of the new gamesrv project. Kept per-project because the
+# older projects already track their bin/obj output in this repository.
+cf_gamesrv/obj/
+__pycache__/

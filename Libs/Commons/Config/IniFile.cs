@@ -51,13 +51,15 @@ namespace Commons.Config
                     var v_line = line.Trim();
                     if (v_line.StartsWith("[", ComparisonMode) &&
                         v_line.EndsWith("]", ComparisonMode))
-                        correctSection = string.Equals(v_line.Substring(1, v_line.Length - 2), section);
+                        correctSection = string.Equals(
+                            v_line.Substring(1, v_line.Length - 2).Trim(), section,
+                            StringComparison.OrdinalIgnoreCase);
 
                     if (!correctSection || v_line.IndexOf("=", ComparisonMode) == -1) continue;
 
                     //var _key = v_line.Substring(0, v_line.IndexOf("=", ComparisonMode));
                     var _key = v_line.Substring(0, v_line.IndexOf("=", ComparisonMode)).Trim();
-                    if (!string.Equals(key, _key)) continue;
+                    if (!string.Equals(key, _key, StringComparison.OrdinalIgnoreCase)) continue;
 
                     var _value = v_line.Substring(v_line.IndexOf("=", ComparisonMode) + 1,
                         v_line.Length - 1 - v_line.IndexOf("=", ComparisonMode)).Trim();

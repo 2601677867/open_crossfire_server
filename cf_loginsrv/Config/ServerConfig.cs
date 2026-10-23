@@ -22,6 +22,8 @@ namespace cf_loginsrv.Config
         public static ushort GetLLSMgmtPort() { return This.m_usLLSMgmtPort; }
         public static int GetSSN() { return This.m_nSSN; }
         public static int GetUseAutoServerSelect() { return This.m_byAutoServerSelect; }
+        public static string GetDebugGameServerAddr() { return This.m_szDebugGameServerAddr; }
+        public static int GetDebugGameServerPort() { return This.m_nDebugGameServerPort; }
         
         public static string GetGameDBAlias() { return This.m_szGameDBAlias; }
         public static string GetGuildDBAlias() { return This.m_szGuildDBAlias; }

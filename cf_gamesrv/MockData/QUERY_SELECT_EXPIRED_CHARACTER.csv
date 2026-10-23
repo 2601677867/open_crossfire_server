@@ -1,0 +1,3 @@
+# Characters that expired while the user was offline, 1 + 14 columns, empty is valid.
+#result=0
+CHAR_ITEM_ID,DRESS1_1,DRESS1_2,DRESS2_1,DRESS2_2,DRESS3_1,DRESS3_2,DRESS4_1,DRESS4_2,DRESS5_1,DRESS5_2,DRESS6_1,DRESS6_2,DRESS7_1,DRESS7_2

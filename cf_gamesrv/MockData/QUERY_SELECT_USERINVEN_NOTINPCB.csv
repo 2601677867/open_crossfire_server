@@ -1,0 +1,29 @@
+# Owned items, 11 columns, the USN and two dates are passed as parameters.
+# CBaseGameNetworkHandler_Inven.GetInvenDataFromDBServerToSepQuery reads :
+# 1 INVEN_SRL, 2 ITEM_TYPE(W/D/F/C), 3 ITEM_CODE, 5 EFF_DATE, 6 GAUGE,
+# 8 FUNCTION_USE(Y/N), 9 REG_DATE, 10 CHAR_ITEM_ID, 11 weapon buy list index.
+# Only the code has to exist in the catalogue, these rows carry no ITEM_ID - the server
+# looks the ITEM_ID up in QUERY_SELECT_ITEM_INFO and puts that pair on the wire.
+# The gauge of a function item has to stay > 0 or the row is dropped.
+# Every row of the real account is commented out below, so the warehouse is the initial one :
+# the character of QUERY_SELECT_USERCHAR, the three bags of QUERY_SELECT_USERSACK, the free
+# knife each bag gets from the server and the dress parts that character is sold with.
+# Drop a # to hand back one item, then restart gamesrv.
+#result=0
+INVEN_SRL,ITEM_TYPE,ITEM_CODE,c4,EFF_DATE,GAUGE,c7,FUNCTION_USE,REG_DATE,CHAR_ITEM_ID,BUYLIST_INDEX
+#1,W,C0003,,30001231235959,99999,,N,20261020120000,-,-1
+#2,W,C0025,,30001231235959,99999,,N,20261020120000,-,-1
+#3,W,C0007,,30001231235959,99999,,N,20261020120000,-,-1
+#4,W,C0007,,30001231235959,99999,,N,20261020120000,-,-1
+#5,F,I0298,,30001231235959,10,,N,20261020120000,-,-1
+#12,W,C0394,,30001231235959,99999,,N,20261020120000,-,-1
+#13,W,C0112,,30001231235959,99999,,N,20261020120000,-,-1
+#14,W,C0345,,30001231235959,99999,,N,20261020120000,-,-1
+#15,W,C0353,,30001231235959,99999,,N,20261020120000,-,-1
+#16,F,I0251,,30001231235959,99999,,N,20261020120000,-,-1
+#17,W,C0343,,30001231235959,99999,,N,20261020120000,-,-1
+#18,W,C0354,,30001231235959,99999,,N,20261020120000,-,-1
+#19,W,C0344,,30001231235959,99999,,N,20261020120000,-,-1
+#20,W,C0352,,30001231235959,99999,,N,20261020120000,-,-1
+#10005,F,I0168,,30001231235959,9,,N,20261020120000,-,-1
+#10006,F,I0055,,30001231235959,99999,,N,20261020120000,-,-1

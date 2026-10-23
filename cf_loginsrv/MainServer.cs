@@ -40,8 +40,8 @@ namespace cf_loginsrv
         public const string DEBUG_TEST_SERVER_NAME = "测试服务器";
         // ID 0 is treated as "no server" by some client paths - use 1 instead.
         private const short DEBUG_TEST_SERVER_ID = 1;
-        private const int DEBUG_TEST_SERVER_PORT = 10009; // cf_gamesrv default game port
-        private const string DEBUG_TEST_SERVER_IP = "127.0.0.1";
+        // the address comes from ServerInfo.ini (DebugGameServerIP / DebugGameServerPort),
+        // it has to be the pair cf_gamesrv advertises so the MGMT registration can match it.
 #endif
 
         public static CGameNetworkHandler GetGameNetworkHandler()
@@ -195,6 +195,13 @@ namespace cf_loginsrv
 
             lock (m_aGameServers)
             {
+                // This runs from DoLMSRefresh() every 10 seconds because the server-list
+                // query can never succeed without GDBGW. It must not erase what cf_gamesrv
+                // reported through MGMT_CONNECT, or the list sent to the client keeps
+                // marking the game server offline (m_nServerConnectCount = -1).
+                var bLiveConnected = m_aGameServers[DEBUG_TEST_SERVER_ID].m_bGameServerConnected;
+                var nLiveConnectCount = m_aGameServers[DEBUG_TEST_SERVER_ID].m_nServerConnectCount;
+
                 for (var i = 0; i < MAX_GAMESERVER_COUNT; i++)
                 {
                     m_aGameServers[i].m_nServerID = -1;
@@ -212,13 +219,16 @@ namespace cf_loginsrv
                 m_aGameServers[nID].m_szServerName = new byte[MAX_SERVER_DISPLAY_NAME];
                 NativeUtil.strncpy(ref m_aGameServers[nID].m_szServerName,
                     DEBUG_TEST_SERVER_NAME, MAX_SERVER_DISPLAY_NAME);
-                m_aGameServers[nID].m_nServerPort = DEBUG_TEST_SERVER_PORT;
-                m_aGameServers[nID].m_dwServerAddr = NativeUtil.inet_addr(DEBUG_TEST_SERVER_IP);
-                m_aGameServers[nID].m_dwInternalAddr = NativeUtil.inet_addr(DEBUG_TEST_SERVER_IP);
+                m_aGameServers[nID].m_nServerPort = CServerConfig.GetDebugGameServerPort();
+                m_aGameServers[nID].m_dwServerAddr = NativeUtil.inet_addr(CServerConfig.GetDebugGameServerAddr());
+                m_aGameServers[nID].m_dwInternalAddr = NativeUtil.inet_addr(CServerConfig.GetDebugGameServerAddr());
                 m_aGameServers[nID].m_nServerLimitCount = 100;
-                m_aGameServers[nID].m_nServerConnectCount = 0;
+                m_aGameServers[nID].m_nServerConnectCount = nLiveConnectCount;
                 m_aGameServers[nID].m_nPassword = 0;
-                m_aGameServers[nID].m_bGameServerConnected = true;
+                // The slot only names the address and port; CMgmtNetworkHandler.GetMgmtServerIndex()
+                // owns m_bGameServerConnected, so re-injecting the list keeps whatever the real
+                // MGMT_CONNECT of cf_gamesrv established.
+                m_aGameServers[nID].m_bGameServerConnected = bLiveConnected;
                 m_aGameServers[nID].m_bEvent = false;
             }
         }

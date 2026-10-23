@@ -1,0 +1,772 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{549DC35E-5C53-4041-8B5A-9676460B08FF}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>cf_gamesrv</RootNamespace>
+    <AssemblyName>cf_gamesrv</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <LangVersion>8</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishUrl>publish\</PublishUrl>
+    <Install>true</Install>
+    <InstallFrom>Disk</InstallFrom>
+    <UpdateEnabled>false</UpdateEnabled>
+    <UpdateMode>Foreground</UpdateMode>
+    <UpdateInterval>7</UpdateInterval>
+    <UpdateIntervalUnits>Days</UpdateIntervalUnits>
+    <UpdatePeriodically>false</UpdatePeriodically>
+    <UpdateRequired>false</UpdateRequired>
+    <MapFileExtensions>true</MapFileExtensions>
+    <ApplicationRevision>0</ApplicationRevision>
+    <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
+    <IsWebBootstrapper>false</IsWebBootstrapper>
+    <UseApplicationTrust>false</UseApplicationTrust>
+    <BootstrapperEnabled>true</BootstrapperEnabled>
+  </PropertyGroup>
+  <!-- Only one configuration: msbuild cf_gamesrv.sln drops cf_gamesrv.exe into bin\Debug\. -->
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE;USE_CFVIP_SYSTEM;USE_CS_CHANNELLIST</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup>
+    <StartupObject />
+  </PropertyGroup>
+  <!-- Commons / Network / DBGWManager / PMSConn / Security are not referenced as pre-built DLLs:
+       their sources are <Compile>d inline below, so the exe is self-contained and needs no
+       IPGRA_LIB_DIR. Keeping the old HintPaths only produced MSB3245 (missing DLL) and CS0436
+       (duplicate type, source wins) and dropped stale copies next to the exe. -->
+  <ItemGroup>
+    <Reference Include="Microsoft.VisualBasic" />
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Inventory\Common\CharOption.cs" />
+    <Compile Include="Inventory\Common\ItemSpecialData.cs" />
+    <Compile Include="Inventory\Common\WaveCard.cs" />
+    <Compile Include="Inventory\Common\ListItem.cs" />
+    <Compile Include="Inventory\Common\StaticList.cs" />
+    <Compile Include="Inventory\Inven.cs" />
+    <Compile Include="Inventory\ItemInfo\ItemInfo.cs" />
+    <Compile Include="Inventory\ItemInfo\ItemSystem.cs" />
+    <Compile Include="Inventory\ItemTime\ClientItemTime.cs" />
+    <Compile Include="Inventory\ItemTime\ItemTime.cs" />
+    <Compile Include="Inventory\ItemTime\ServerItemTime.cs" />
+    <Compile Include="Inventory\Item\CharItem.cs" />
+    <Compile Include="Inventory\Item\DressItem.cs" />
+    <Compile Include="Inventory\Item\FuncItem.cs" />
+    <Compile Include="Inventory\Item\Item.cs" />
+    <Compile Include="Inventory\Item\SackItem.cs" />
+    <Compile Include="Inventory\Item\SealItem.cs" />
+    <Compile Include="Inventory\Item\WeaponItem.cs" />
+    <Compile Include="Inventory\Sack\Sack.cs" />
+    <Compile Include="Inventory\Sack\SackInst.cs" />
+    <Compile Include="Inventory\ServerInven.cs" />
+    <Compile Include="Libs\Commons\Config\IniFile.cs" />
+    <Compile Include="Libs\Commons\Database\DBHelper.cs" />
+    <Compile Include="Libs\Commons\Database\SQLParam.cs" />
+    <Compile Include="Libs\Commons\Global.cs" />
+    <Compile Include="Libs\Commons\Log\BaseLogHelper.cs" />
+    <Compile Include="Libs\Commons\Log\LogFormatter.cs" />
+    <Compile Include="Libs\Commons\Log\PublicLogger.cs" />
+    <Compile Include="Libs\Commons\Native\Base64.cs" />
+    <Compile Include="Libs\Commons\Native\NativeUtil.cs" />
+    <Compile Include="Libs\Commons\Properties\AssemblyInfo.cs" />
+    <Compile Include="Libs\Commons\Service\ServiceHelper.cs" />
+    <Compile Include="Libs\Commons\Singleton.cs" />
+    <Compile Include="Libs\Commons\Version\BuildTimeConverter.cs" />
+    <Compile Include="Libs\DBGWMGR\DBGWManager.cs" />
+    <Compile Include="Libs\DBGWMGR\GDBGWDefs.cs" />
+    <Compile Include="Libs\DBGWMGR\GDBGWMock.cs" />
+    <Compile Include="Libs\DBGWMGR\GDBGWNetworkBase.cs" />
+    <Compile Include="Libs\DBGWMGR\GDBGWParser.cs" />
+    <Compile Include="Libs\DBGWMGR\GDBGWRunner.cs" />
+    <Compile Include="Libs\DBGWMGR\GDBGWUtils.cs" />
+    <Compile Include="Libs\DBGWMGR\Properties\AssemblyInfo.cs" />
+    <Compile Include="Libs\iggm_proxy\GameProxy.cs" />
+    <Compile Include="Libs\iggm_proxy\Properties\AssemblyInfo.cs" />
+    <Compile Include="Libs\MC.Commons\Client\AsyncClient.cs" />
+    <Compile Include="Libs\MC.Commons\Client\StateObject.cs" />
+    <Compile Include="Libs\MC.Commons\Config\ConfigIni.cs" />
+    <Compile Include="Libs\MC.Commons\Packet\NewPacket.cs" />
+    <Compile Include="Libs\MC.Commons\Packet\Package.cs" />
+    <Compile Include="Libs\MC.Commons\Properties\AssemblyInfo.cs" />
+    <Compile Include="Libs\Network\Assert\ProtocolAssert.cs" />
+    <Compile Include="Libs\Network\Assert\ProtocolSizeException.cs" />
+    <Compile Include="Libs\Network\Client\GameServerClient.cs" />
+    <Compile Include="Libs\Network\HashMaker\HashMaker.cs" />
+    <Compile Include="Libs\Network\IPNetworking.cs" />
+    <Compile Include="Libs\Network\Packet\BufferReader.cs" />
+    <Compile Include="Libs\Network\Packet\BufferWriter.cs" />
+    <Compile Include="Libs\Network\Packet\ClanServerPacket.cs" />
+    <Compile Include="Libs\Network\Packet\Packet.cs" />
+    <Compile Include="Libs\Network\Packet\PacketWriter.cs" />
+    <Compile Include="Libs\Network\Packet\SirPacket.cs" />
+    <Compile Include="Libs\Network\Properties\AssemblyInfo.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ACCEPTRESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_ACHIEVE_CATEGORY.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_ACHIEVE_CHECK_POINT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_ACHIEVE_PASSIVE_BUYITEM_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_ACHIEVE_PASSIVE_GACHA_OPEN.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_ACHIEVE_PASSIVE_GAMEEND_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_ACHIEVE_PASSIVE_HOST_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_ACHIEVE_PASSIVE_LIMIT_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_ACHIEVE_PASSIVE_REWARD_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_ACHIEVE_PASSIVE_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_ACHIEVE_STATUS.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_ACHIEVE_VALUE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\E_DISPLAY_ACHIEVE_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\ST_ACHIEVE_DISPLAY.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\ST_ACHIEVE_OBJECT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\ST_ACHIEVE_PASSIVE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\ST_ACHIEVE_USER_DATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\ST_OBJECT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Achievement\ST_SUB_OBJECT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\AIPrizeItemInfo.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\AISUBMODE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ATT_REWARDTYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\BUYITEM.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CFVersion\CF_VERIFIER_VALIDATION_ACK_MSG.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CFVersion\CF_VERIFIER_VALIDATION_REQ_MSG.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CFVersion\CF_VERIFIER_VERSION_ACK_MSG.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CFVersion\CF_VERIFIER_VERSION_REQ_MSG.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CHANGEBOSTDATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CHANGEUSERLIST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CHANNELROOM.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CHANNELUSER.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CHCONNECTRESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CHLEAVERESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CLANGAMETYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CLANID.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\CLAN_UNIT_INFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\DAILY_ATTEND.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\DEATHMATCHTYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\DISCONNECTRESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ECALLNAME_RET.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ECHATTING_RET.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\EUCCSPRAY_RET.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\E_BUDDY_STATE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\E_GREEN_COMMUNITY_USER_STATE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\E_MATCH_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\E_MISSION_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\E_MISSION_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\E_REWARD_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\E_VVIP_ATTACHMENT_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\FORCEFINISH_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\FORCE_ROOMLEAVE_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Gacha\eGACHA_TRANSFER_ITEM_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Gacha\eGACHA_USER_WEAPON_PART.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Gacha\eGACHA_USE_COUPON.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Gacha\eGACHA_WEAPON_PART.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Gacha\eGACHA_WINTYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Gacha\GACHA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Gacha\GACHA_IDENTIFY_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Gacha\ST_AI_GACHA_GROUP.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Gacha\ST_AI_GACHA_GROUP_LIST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Gacha\ST_DISPLAY_DATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\GAMEENDED_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\GAMEENDREASON.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\GIVEITEM.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\HACKTYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\HOSTEXIT_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\JOIN_HOST_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\MORE_INFO_FOR_AI.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_FINISHED_GAME.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_GAME_USER_INFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_GAME_USER_ITEM_INFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_JOIN_HOST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_JOIN_HOST_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_SACKINFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_START_HOST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_START_HOST_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_TEAM_STAT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_USER_ACHIEVE_DATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_USER_ATTACH_INFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Host\PROTO_USER_STAT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\HOST_BANUSER_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\HOST_CASHITEM_DATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\HOST_REPORT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\HOST_REPORT_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\HOST_RUNNING_GAME_INFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\HOST_RUNNING_GAME_USER_INFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\HOST_USER_STAT_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Inven\PROTO_CHARITEM_INST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Inven\PROTO_CHAROPTION.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Inven\PROTO_DRESSITEM_INST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Inven\PROTO_FUNCITEM_INST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Inven\PROTO_ITEM_INST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Inven\PROTO_SACKITEM_INST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Inven\PROTO_SACK_INST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Inven\PROTO_SEALITEM_INST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Inven\PROTO_WAVECARD_INST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Inven\PROTO_WEAPONITEM_INST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\INVITEE_LIST_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\INVITE_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ITEM_PROPERTY.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ITEM_TAB_LIST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ITEM_TIME.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ITEM_TYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\JOINGAME_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Login\CONNECTRESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Login\CONNECT_HASH_DATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Login\DISCONNECTREASON.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Login\PROTO_CRYPTED_DATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Login\PROTO_GAMESERVER.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Login\PROTO_GAMESERVER_UPDATE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Login\PROTO_LOGIN_INFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\MMCONNECTRESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\MMCONNECT_UNKNOWNERROR_DETAIL_INFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\MMSERVER_EXITTYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\MVPTYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Package\PROTO_BUY_PACKAGE_ITEM_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Package\PROTO_REFORM_PACKAGE_ITEM.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PCBGRADE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PROTO_CHANNELLIST_CS.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PROTO_COUPON_DATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PROTO_DEFAULT_DRESS_DATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PROTO_DEFAULT_FUNC_DATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PROTO_HASHDATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PROTO_ITEM_ID_DATA.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PROTO_MAIN_BADGE_INFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PROTO_MM_ROOMINFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PROTO_MYCLANINFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PROTO_RETURN_INFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\PROTO_SLOTINFO.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\QUICKJOIN_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\REPAIRALLITEM.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\REPAIRITEM.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\RESELLITEM.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\RESELLITEM_COMPENSATION_REQ.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ROOMBOSTREMOVE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ROOMBOTSADD.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ROOMCREATE_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ROOMENTER_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ROOMLISTRESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ROOMOBSERVER.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ROOMSETTINGCHANGEFLAG.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ROOMSTATUS.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\ROOMTEAMCHANGE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Room\ROOMLOCATION.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\SAVEUSERSETTING.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\SHIFT_HOST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\SHIFT_HOST_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\SHOP_LIST.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\sMissionCardRewardInfo_tag.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\sMissionCardSrl.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\sMissionCardTargetInfo_tag.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\sMissionCardTargetValue.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\sMissionCard_UserInfo.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\STARTGAME_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\START_HOST_RESULT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\SYSTEMTIME.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\Team_Room_User.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\TOURROOM_STATE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\TOURROOM_STATE_R.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\UCCCOLOR.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\USERMANNERS.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\USERSTYLE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\VVIP_ITEM.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\WEAPONCATEGORY.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\WEAPONSLOT.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\WEAPONTYPE.cs" />
+    <Compile Include="Libs\Network\ProtocolStruct\WEAPON_CATEGORY.cs" />
+    <Compile Include="Libs\Network\Protocol\BILLING_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\BUDDY_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\CHATTING_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\CMM_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\GDBGW_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\GMS_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\HA_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\HA_SZ.cs" />
+    <Compile Include="Libs\Network\Protocol\LG_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\LLSM_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\LMS_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\MA_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\MMACTION.cs" />
+    <Compile Include="Libs\Network\Protocol\MM_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\MS_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\NCLS_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\P_ATNM.cs" />
+    <Compile Include="Libs\Network\Protocol\P_IGC.cs" />
+    <Compile Include="Libs\Network\Protocol\P_MMC.cs" />
+    <Compile Include="Libs\Network\Protocol\P_SZ.cs" />
+    <Compile Include="Libs\Network\Protocol\SPECTATING_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\SP_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\SV_PK.cs" />
+    <Compile Include="Libs\Network\Protocol\WAVE_PK.cs" />
+    <Compile Include="Libs\Network\Server\BufferManager.cs" />
+    <Compile Include="Libs\Network\Server\IUserTokenBase.cs" />
+    <Compile Include="Libs\Network\Server\Server.cs" />
+    <Compile Include="Libs\Network\Server\SocketEventPool.cs" />
+    <Compile Include="Libs\Network\Server\UserTokenBase.cs" />
+    <Compile Include="Libs\Network\SharedFolder\ROUNDTYPE.cs" />
+    <Compile Include="Libs\Network\SharedFolder\ServerProperty.cs" />
+    <Compile Include="Libs\PMSConn\NetworkUtil.cs" />
+    <Compile Include="Libs\PMSConn\PMSConn.cs" />
+    <Compile Include="Libs\PMSConn\PMSConnNetworkHandler.cs" />
+    <Compile Include="Libs\PMSConn\PMSDefs.cs" />
+    <Compile Include="Libs\PMSConn\Properties\AssemblyInfo.cs" />
+    <Compile Include="Libs\PMSConn\SystemInfo.cs" />
+    <Compile Include="Libs\Security\Crypto\SEED.cs" />
+    <Compile Include="Libs\Security\Dump\MiniDump.cs" />
+    <Compile Include="Libs\Security\Properties\AssemblyInfo.cs" />
+    <Compile Include="Libs\Security\RSA\RSACryption.cs" />
+    <Compile Include="Libs\Security\SafeCall\SafeCall.cs" />
+    <Compile Include="Libs\Security\SafePassword\SafePassword.cs" />
+    <Compile Include="Libs\STP\CallerThreadContext.cs" />
+    <Compile Include="Libs\STP\CanceledWorkItemsGroup.cs" />
+    <Compile Include="Libs\STP\EventWaitHandleFactory.cs" />
+    <Compile Include="Libs\STP\Exceptions.cs" />
+    <Compile Include="Libs\STP\Interfaces.cs" />
+    <Compile Include="Libs\STP\InternalInterfaces.cs" />
+    <Compile Include="Libs\STP\PriorityQueue.cs" />
+    <Compile Include="Libs\STP\Properties\AssemblyInfo.cs" />
+    <Compile Include="Libs\STP\SmartThreadPool.cs" />
+    <Compile Include="Libs\STP\SmartThreadPool.ThreadEntry.cs" />
+    <Compile Include="Libs\STP\Stopwatch.cs" />
+    <Compile Include="Libs\STP\STPEventWaitHandle.cs" />
+    <Compile Include="Libs\STP\STPPerformanceCounter.cs" />
+    <Compile Include="Libs\STP\STPStartInfo.cs" />
+    <Compile Include="Libs\STP\SynchronizedDictionary.cs" />
+    <Compile Include="Libs\STP\WIGStartInfo.cs" />
+    <Compile Include="Libs\STP\WorkItem.cs" />
+    <Compile Include="Libs\STP\WorkItem.WorkItemResult.cs" />
+    <Compile Include="Libs\STP\WorkItemFactory.cs" />
+    <Compile Include="Libs\STP\WorkItemInfo.cs" />
+    <Compile Include="Libs\STP\WorkItemResultTWrapper.cs" />
+    <Compile Include="Libs\STP\WorkItemsGroup.cs" />
+    <Compile Include="Libs\STP\WorkItemsGroupBase.cs" />
+    <Compile Include="Libs\STP\WorkItemsQueue.cs" />
+    <Compile Include="Manager\UserStatInfo.cs" />
+    <Compile Include="NetworkHandler\BaseGameNetworkHandler_Host.cs" />
+    <Compile Include="NetworkHandler\GiftHandler.cs" />
+    <Compile Include="NetworkHandler\RoomHandler.cs" />
+    <Compile Include="NetworkHandler\SupervisorNetworkHandler.cs" />
+    <Compile Include="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+    <Compile Include="Tests\EnterRoomResultParserTest.cs" />
+    <Compile Include="Tests\ProtocolSizeTest.cs" />
+    <Compile Include="Util\AutoLog.cs" />
+    <Compile Include="Util\cProfile.cs" />
+    <Compile Include="Util\DebugUtil.cs" />
+    <Compile Include="Util\GlobalVariable.cs" />
+    <Compile Include="Util\TimeMaker.cs" />
+    <None Include="MgmtNetworkHandler\Logic_GameMgmt\GAME_MGMT_GAME_END_HEADER.cs" />
+    <None Include="MgmtNetworkHandler\Logic_GameMgmt\GAME_MGMT_GAME_END_USER.cs" />
+    <None Include="MgmtNetworkHandler\Logic_GameMgmt\GAME_MGMT_KICK_USER.cs" />
+    <None Include="MgmtNetworkHandler\Logic_GameMgmt\GAME_MGMT_JOINING_GAME_RESULT.cs" />
+    <None Include="MgmtNetworkHandler\Logic_GameMgmt\GAME_MGMT_STARTING_GAME_RESULT.cs" />
+    <None Include="MgmtNetworkHandler\Logic_GameMgmt\GAME_MGMT_UPDATE_CHARACTER_STAT.cs" />
+    <Compile Include="Manager\BaseChannelMgmt.cs" />
+    <Compile Include="Manager\Channel.cs" />
+    <Compile Include="Manager\ChannelMgmt.cs" />
+    <Compile Include="Manager\GAMESERVER_INFO.cs" />
+    <Compile Include="Manager\RoomInfo.cs" />
+    <Compile Include="Manager\GameManager.cs" />
+    <Compile Include="Manager\RoomMgmt.cs" />
+    <Compile Include="Manager\SLOTINFO.cs" />
+    <Compile Include="MgmtNetworkHandler\GameMgmtNetworkHandler.cs" />
+    <Compile Include="MgmtNetworkHandler\LoginMgmtNetworkHandler.cs" />
+    <Compile Include="Config\ServerConfig.cs" />
+    <Compile Include="Config\ServerConfig_Base.cs" />
+    <Compile Include="Config\ServerConfig_Load.cs" />
+    <Compile Include="Config\ServerConfig_SettingCheck.cs" />
+    <Compile Include="GameServer.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Application.cs" />
+    <Compile Include="Log\ServerLog.cs" />
+    <Compile Include="MainServer.cs" />
+    <Compile Include="Manager\ManagerUtil\BuddyUtil.cs" />
+    <Compile Include="Manager\ManagerUtil\RoomUtil.cs" />
+    <Compile Include="Manager\MapManager.cs" />
+    <Compile Include="Manager\ModeManager.cs" />
+    <Compile Include="Manager\Room.cs" />
+    <Compile Include="Manager\RoomManager.cs" />
+    <Compile Include="NetworkHandler\AISystemHandler.cs" />
+    <Compile Include="NetworkHandler\BaseGameNetworkHandler.cs" />
+    <Compile Include="NetworkHandler\BaseGameNetworkHandler_BuyItem.cs" />
+    <Compile Include="NetworkHandler\BaseGameNetworkHandler_ChannelRoom.cs" />
+    <Compile Include="NetworkHandler\BaseGameNetworkHandler_GameEnded.cs" />
+    <Compile Include="NetworkHandler\BaseGameNetworkHandler_Inven.cs" />
+    <Compile Include="NetworkHandler\BaseGameNetworkHandler_Storage.cs" />
+    <Compile Include="NetworkHandler\BaseGameNetworkHandler_VVIP.cs" />
+    <Compile Include="NetworkHandler\Buddy\GroupBuddyHandler.cs" />
+    <Compile Include="NetworkHandler\Buddy\InternalBuddyHandler.cs" />
+    <Compile Include="NetworkHandler\Buddy\CTMBuddyHandler.cs" />
+    <Compile Include="NetworkHandler\Buddy\RTMBuddyHandler.cs" />
+    <Compile Include="NetworkHandler\BadgeSystemHandler.cs" />
+    <Compile Include="NetworkHandler\GachaHandler.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Achievement.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Attendance.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_BeginnerGuide.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_BuyItem.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Channel.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Chatting.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_FeverSystem.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Hidden2SndSet.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Host.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Instalment.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Inven.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Mileage.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_OnClanMgmtMsg.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_OnDefaultMMConnectMsg.cs" />
+    <Compile Include="NetworkHandler\BaseGameNetworkHandler_ProcessFinishedClient.cs" />
+    <Compile Include="NetworkHandler\BaseNetworkHandler.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_OnMMConnectMsg.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_DustBin.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Repair.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Resell.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Room.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_Storage.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_VVIP.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_VVIPAttachment.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_VVIPKillCounter.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler_WeeklyWeapon.cs" />
+    <Compile Include="NetworkHandler\SpectatingNetworkHandler.cs" />
+    <Compile Include="Packet\BPacketImpl.cs" />
+    <Compile Include="Packet\Logic\AIMode\AI_EXTRA_EVENT_REWARD_REQ.cs" />
+    <Compile Include="Packet\Logic\MissionSystem\REQ_DAILY_MISSION_CHANGE.cs" />
+    <Compile Include="Packet\Logic\Trade\REQ_TRADE_UNK1.cs" />
+    <Compile Include="Packet\Logic\VVIP\VVIP_SPECIAL_OPTION_REQ.cs" />
+    <Compile Include="Packet\ProcessClientData.cs" />
+    <Compile Include="Packet\IPacketImplement.cs" />
+    <Compile Include="Packet\Logic\Achievement\ACHIEVEMENT_GET_ACHIEVE_REQ.cs" />
+    <Compile Include="Packet\Logic\Achievement\ACHIEVEMENT_SET_ACHIEVE_REQ.cs" />
+    <Compile Include="Packet\Logic\Achievement\ACHIEVEMENT_LIST_REQ.cs" />
+    <Compile Include="Packet\Logic\Achievement\ACHIEVEMENT_PASSIVE_LIST_REQ.cs" />
+    <Compile Include="Packet\Logic\Achievement\ACHIEVEMENT_USERDATA_REQ.cs" />
+    <Compile Include="Packet\Logic\AIMode\AI3_REQ_REINFORCE_INFO.cs" />
+    <Compile Include="Packet\Logic\AIMode\AI3_RESET_ATTRIBUTE.cs" />
+    <Compile Include="Packet\Logic\AIMode\AI3_UPGRADE_ATTRIBUTE.cs" />
+    <Compile Include="Packet\Logic\AIMode\AI_LEVEL_INFO_REQ.cs" />
+    <Compile Include="Packet\Logic\AntiAddiction\ANTI_ADDICTION_GET_POPUP.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_BUY_LEAGUEREWARD_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_CANCELLEAGUE_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_CHECK_LEAGUENAME_DUPLICATE_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_CLIENT_LEAVE_AUTOLEAGUE_CMD.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_CREATELEAGUE_BEFINFO_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_CREATELEAGUE_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_CREATETEAM_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_DELETETEAM_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_JOINTEAMROOMUSER_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_JOINTEAMUSER_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_LEAGUEBASEREWARD_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_LEAGUEINFO_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_LEAGUELIST_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_LEAVETEAMROOMUSER_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_LEAVETEAMUSER_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_MYLEAGUEINFO_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_STORAGE_TO_MASTER_INVENTORY_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_TEAMLIST_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_UPDATELEAGUE_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_USER_LOG.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_USER_REWARD_STORAGE_REQ.cs" />
+    <Compile Include="Packet\Logic\AutoLeague\AL_SERVERINFO_REQ.cs" />
+    <Compile Include="Packet\Logic\Badge\REQ_BADGE_INFO.cs" />
+    <Compile Include="Packet\Logic\Badge\REQ_USER_BADGE_INFO.cs" />
+    <Compile Include="Packet\Logic\BattleRoyal\BATTLEROYAL_ACCEPT_INVITATION.cs" />
+    <Compile Include="Packet\Logic\BattleRoyal\BATTLEROYAL_DISBAND_PARTY.cs" />
+    <Compile Include="Packet\Logic\BattleRoyal\BATTLEROYAL_ENTER_GAME_LOG.cs" />
+    <Compile Include="Packet\Logic\BattleRoyal\BATTLEROYAL_INVITE_FRIEND.cs" />
+    <Compile Include="Packet\Logic\BattleRoyal\BATTLEROYAL_START_REQ.cs" />
+    <Compile Include="Packet\Logic\BlackMarket\GACHA_TRANSFER_ITEM_OVERLAPPED.cs" />
+    <Compile Include="Packet\Logic\BlackMarket\MISC_UNKNOWN.cs" />
+    <Compile Include="Packet\Logic\BlueprintBook\BLUEPRINTBOOK_COMBINE_REQ.cs" />
+    <Compile Include="Packet\Logic\BlueprintBook\BLUEPRINTBOOK_OPEN_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\AutoLeague\BUDDY_AUTOLEAGUE_GAME_INVITE.cs" />
+    <Compile Include="Packet\Logic\Buddy\Basic\BUDDY_ACCPET_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Basic\BUDDY_DELETE_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Basic\BUDDY_INVITE_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Basic\BUDDY_SEARCH_USER_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Basic\BUDDY_SEND_ADD_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Basic\BUDDY_VIEW_PROFILE.cs" />
+    <Compile Include="Packet\Logic\Buddy\Block\BUDDY_BLOCK_LIST_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Block\BUDDY_BLOCK_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Block\BUDDY_UNBLOCK_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Chatting\BUDDY_WHISPER.cs" />
+    <Compile Include="Packet\Logic\Buddy\Chatting\BUDDY_WHISPER_SEARCH_USER.cs" />
+    <Compile Include="Packet\Logic\Buddy\Group\BUDDY_CHANGE_VIEW_OFFLINE_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Group\BUDDY_DESIGNATE_GROUP_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Group\BUDDY_GROUP_CHANGE_NAME_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Group\BUDDY_GROUP_CHANGE_NOTIFY_SETTING.cs" />
+    <Compile Include="Packet\Logic\Buddy\Group\BUDDY_GROUP_CREATE_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Group\BUDDY_GROUP_DELETE_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Group\BUDDY_GROUP_REORDER_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Group\BUDDY_MEMO_NAME_CHANGE_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\BD_THIRD_USER_LOGIN.cs" />
+    <Compile Include="Packet\Logic\Buddy\Post\BUDDY_POST_DELETE_ALL_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Post\BUDDY_POST_DELETE_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Post\BUDDY_POSTLIST_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Post\BUDDY_POST_SEND_REQ.cs" />
+    <Compile Include="Packet\Logic\Buddy\Post\BUDDY_POST_VIEW_REQ.cs" />
+    <Compile Include="Packet\Logic\Chatting\CLAN_CHAT.cs" />
+    <Compile Include="Packet\Logic\Chatting\FRIEND_CHAT.cs" />
+    <Compile Include="Packet\Logic\Chatting\NORMAL_CHAT.cs" />
+    <Compile Include="Packet\Logic\Chatting\WHISPER_CHAT.cs" />
+    <Compile Include="Packet\Logic\Chatting\TEAM_CHAT.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGRSERVER_BANISH.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGRSERVER_CANCEL_DELETE_MEMBER.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGRSERVER_DIFF_7DAYS.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGRSERVER_GET_CLAN_LOG.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGRSERVER_GET_STAFF_INFO.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGRSERVER_GET_TOTAL_UNIT_INFO.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGRSERVER_IS_ABLE_TO_CONFIRM.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGRSERVER_SEARCH_MEMBER.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CANCEL_TRANSFER_MASTER.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CHANGE_APPROVAL.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CHANGE_CLAN_NAME.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CHANGE_GRADE.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CHANGE_LIMIT_LEVEL.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CHANGE_MARK.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CHANGE_REGION.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CHANGE_STRING.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CHECK_DOMAIN.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CHECK_MARK.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CHECK_NAME.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CONFIRM_NEXT_MASTER.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_CREATE_CLAN.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_DELETE_CLAN.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_GET_DELETE_MEMBER.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_GET_MYCLAN_MEMBER.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_GET_WAIT_MEMBER.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_INCREASE_PERSON.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_JOIN_CLAN.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_QUIT_CLAN.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_REQUEST_TRANSFER_MASTER.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_SEARCH_MASTER_NAME.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_SEARCH_NAME.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_SHOW_CLAN.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_SHOW_POP_UP.cs" />
+    <Compile Include="Packet\Logic\Clan\GET_ALL_CLAN_COUNT.cs" />
+    <Compile Include="Packet\Logic\Clan\GET_BASE_CLAN_INFO.cs" />
+    <Compile Include="Packet\Logic\Clan\GET_COMMANDER_COUNT.cs" />
+    <Compile Include="Packet\Logic\Clan\GET_STAFF_COUNT.cs" />
+    <Compile Include="Packet\Logic\Clan\VIEW_CLAN_STEP1.cs" />
+    <Compile Include="Packet\Logic\Clan\VIEW_CLAN_STEP2.cs" />
+    <Compile Include="Packet\Logic\Clan\VIEW_CLAN_STEP3.cs" />
+    <Compile Include="Packet\Logic\Clan\VIEW_CLAN_STEP4.cs" />
+    <Compile Include="Packet\Logic\Clan\CLANMGR_GET_MYCLAN.cs" />
+    <Compile Include="Packet\Logic\Common\PROTOCOL_CODE_HUNTER_RECV_DATA.cs" />
+    <Compile Include="Packet\Logic\Extra\MM_REQUEST_HASH_KEY.cs" />
+    <Compile Include="Packet\Logic\Inventory\INVEN_REQ.cs" />
+    <Compile Include="Packet\Logic\MissionSystem\REQ_GET_MISSION_INFO.cs" />
+    <Compile Include="Packet\Logic\MissionSystem\REQ_GET_MISSION_REWARD.cs" />
+    <Compile Include="Packet\Logic\MissionSystem\REQ_MISSION_FINISH_STATE.cs" />
+    <Compile Include="Packet\Logic\ModeSpecial\REQ_BOSSBATLE_CHAR_CHANGE.cs" />
+    <Compile Include="Packet\Logic\NanoSoulStone\NANO_SOULSTONE_BOX_REQ.cs" />
+    <Compile Include="Packet\Logic\NanoSoulStone\NANO_SOULSTONE_UPGRADE_REQ.cs" />
+    <Compile Include="Packet\Logic\Nominate\FPOINT_LIST_REQ.cs" />
+    <Compile Include="Packet\Logic\Nominate\NOMINATE_FIND_REQ.cs" />
+    <Compile Include="Packet\Logic\Nominate\NOMINATE_NEW_REQ.cs" />
+    <Compile Include="Packet\Logic\Nominate\REQ_NOMINATE_REWARD.cs" />
+    <Compile Include="Packet\Logic\Nominate\REQ_NOMINATE_STATUS.cs" />
+    <Compile Include="Packet\Logic\Profile\PROFILE_FLOATING_WINDOW.cs" />
+    <Compile Include="Packet\Logic\Profile\VIEW_FAME_RANKING.cs" />
+    <Compile Include="Packet\Logic\Profile\VIEW_IDCARD.cs" />
+    <Compile Include="Packet\Logic\Profile\VIEW_MYIDCARD.cs" />
+    <Compile Include="Packet\Logic\Profile\VIEW_PROFILE_FAME.cs" />
+    <Compile Include="Packet\Logic\Profile\VIEW_PROFILE_RANKING.cs" />
+    <Compile Include="Packet\Logic\QuickJoin\MM_TUTORIAL_POPUP_END.cs" />
+    <Compile Include="Packet\Logic\QuickJoin\PROTO_GLOBALROOM_ENTER_REQUEST.cs" />
+    <Compile Include="Packet\Logic\QuickJoin\PROTO_GLOBALROOM_SAVE_CMD.cs" />
+    <Compile Include="Packet\Logic\QuickJoin\PROTO_GLOBALROOM_TUTORIAL_ENTER_REQUEST.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\RANKED_MATCH_INVITATION_ACTION.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\RANKED_MATCH_INVITE_PLAYER.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\RANKED_MATCH_TEAM_DESTROY.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\RANKED_MATCH_UNK6.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\RANKED_MATCH_UNK7.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\REQ_RANKED_MATCH_HONOR_REWARD.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\RANKED_MATCH_UNK2.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\RANKED_MATCH_UNK3.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\RANKED_MATCH_UNK4.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\RANKED_MATCH_UNK5.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\REQ_RANKED_MATCH_VIEW_RANKING.cs" />
+    <Compile Include="Packet\Logic\RankedMatch\REQ_RANKED_MATCH_WIN_REWARD.cs" />
+    <Compile Include="Packet\Logic\Recompense\RECOMPENSE_PROMOTION_REQ.cs" />
+    <Compile Include="Packet\Logic\Recompense\RECOMPENSE_REQ.cs" />
+    <Compile Include="Packet\Logic\ReturnBox\MINIRETURNBOX_GETREWARDLIST_REQ.cs" />
+    <Compile Include="Packet\Logic\ReturnBox\MINIRETURNBOX_ACQUIRE_REQ.cs" />
+    <Compile Include="Packet\Logic\ReturnBox\RETURNREWARD_ACQUIRE_REQ.cs" />
+    <Compile Include="Packet\Logic\Ring\GET_RING_EFFECT.cs" />
+    <Compile Include="Packet\Logic\Ring\REQ_PLAYER_RING_DATA.cs" />
+    <Compile Include="Packet\Logic\Ring\REQ_PLAYER_RING_INFO.cs" />
+    <Compile Include="Packet\Logic\Ring\RING_BUFF_FREE_CHANGE_REQ.cs" />
+    <Compile Include="Packet\Logic\Ring\RING_GET_NEW_BUFF_REQ.cs" />
+    <Compile Include="Packet\Logic\Ring\RING_REENCHANT_REQ.cs" />
+    <Compile Include="Packet\Logic\Room\CHANGE_OBSERVER.cs" />
+    <Compile Include="Packet\Logic\Special\COLOR_BACKPACK_SET.cs" />
+    <Compile Include="Packet\Logic\Special\IGN_NAME_CHANGE_CHECK.cs" />
+    <Compile Include="Packet\Logic\Special\IGN_NAME_CHANGE_CONFIRM.cs" />
+    <Compile Include="Packet\Logic\ServerCommons\MMCONNECT.cs" />
+    <Compile Include="Packet\Logic\Room\ROOM_BOTS_ADD.cs" />
+    <Compile Include="Packet\Logic\Room\PROTO_SET_LOCATION.cs" />
+    <Compile Include="Packet\Logic\Room\REQ_JOIN_GAME.cs" />
+    <Compile Include="Packet\Logic\Room\REQ_ROOM_ENTER.cs" />
+    <Compile Include="Packet\Logic\Room\REQ_START_GAME.cs" />
+    <Compile Include="Packet\Logic\Room\MM_ROOMCREATE.cs" />
+    <Compile Include="Packet\Logic\Room\ROOM_INVITE_PLAYER.cs" />
+    <Compile Include="Packet\Logic\Room\ROOM_KICK_PLAYER.cs" />
+    <Compile Include="Packet\Logic\Room\ROOM_LEAVE.cs" />
+    <Compile Include="Packet\Logic\Room\ROOM_SETTING_CHANGE.cs" />
+    <Compile Include="Packet\Logic\Room\ROOM_PREPARE.cs" />
+    <Compile Include="Packet\Logic\Room\ROOM_BOTS_REMOVE.cs" />
+    <Compile Include="Packet\Logic\Room\ROOM_TEAM_CHANGE.cs" />
+    <Compile Include="Packet\Logic\Special\IGN_NAME_COLOR.cs" />
+    <Compile Include="Packet\ProcessCloseClient.cs" />
+    <Compile Include="Packet\Logic\Special\SET_CHATTING_COLOR.cs" />
+    <Compile Include="Packet\Logic\Special\UCC_SPRAY_SAVE_REQ.cs" />
+    <Compile Include="Packet\Logic\Storage\STORAGE_INVEN_MOVEMENT.cs" />
+    <Compile Include="Packet\Logic\Storage\STORAGE_ITEM_MOVEMENT.cs" />
+    <Compile Include="Packet\Logic\Trade\REQ_TRADE_STORAGE.cs" />
+    <Compile Include="Packet\Logic\Trade\TRADE_GET_ITEM.cs" />
+    <Compile Include="Packet\Logic\Trade\TRADE_SEARCH_ITEMS.cs" />
+    <Compile Include="Packet\Logic\Trade\TRADE_VIEW_RECENT_TRANSACTIONS.cs" />
+    <Compile Include="Packet\Logic\VVIP\PRIS_COLOR_REQ.cs" />
+    <Compile Include="Packet\Logic\VVIP\VVIP_LEVEL_UPGRADE.cs" />
+    <Compile Include="Packet\Logic\VVIP\VVIP_SPECIAL_OPTION_CHANGE.cs" />
+    <Compile Include="Packet\Logic\WeaponAwaken\WEPAON_AWAKEN_COMBINE_JEWEL.cs" />
+    <Compile Include="Packet\Logic\WeaponAwaken\WEPAON_AWAKEN_COMBINE_JEWEL_BASICINFO.cs" />
+    <Compile Include="Packet\Logic\WeaponAwaken\WEPAON_AWAKEN_JEWEL_DECOMPOSE.cs" />
+    <Compile Include="Packet\Logic\WeaponAwaken\WEPAON_AWAKEN_REQ.cs" />
+    <Compile Include="Packet\Logic\WeaponUpgrade\WEAPON_UPGRADE_REQ.cs" />
+    <Compile Include="Packet\Logic\WeaponUpgrade\WEAPON_UPGRADE_RETRIEVE.cs" />
+    <Compile Include="Packet\Logic\WeaponUpgrade\WEPAON_UPGRADE_STATUS_REQ.cs" />
+    <Compile Include="Packet\Logic\WeaponUpgrade\WEPAON_UPGRADE_CREATE_WEAPON.cs" />
+    <Compile Include="Packet\Logic\ReturnBox\MINIRETURNBOX_BASEINFO_REQ.cs" />
+    <Compile Include="PayLetter\PayLetter.cs" />
+    <Compile Include="PayLetter\PayLetterNetworkHandler.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="ServerStruct\SET_EFFECT_INFO.cs" />
+    <Compile Include="Socket\BaseNetworkMgr.cs" />
+    <Compile Include="Socket\NetworkMgr.cs" />
+    <Compile Include="Socket\MMUserContext.cs" />
+    <Compile Include="System\AchievementData.cs" />
+    <Compile Include="System\AchievementSystem.cs" />
+    <Compile Include="System\AIMode.cs" />
+    <Compile Include="System\AttendanceSystem.cs" />
+    <Compile Include="System\BadgeSystem.cs" />
+    <Compile Include="System\BeginnerGuide.cs" />
+    <Compile Include="System\ClanSystem.cs" />
+    <Compile Include="System\Gacha\GachaCoupon.cs" />
+    <Compile Include="System\Gacha\GachaEvent.cs" />
+    <Compile Include="System\Gacha\GachaGroup.cs" />
+    <Compile Include="System\Gacha\GachaMachine.cs" />
+    <Compile Include="System\Gacha\GachaSystem.cs" />
+    <Compile Include="System\Gacha\GACHA_ITEM.cs" />
+    <Compile Include="System\GlobalJoinServerManager.cs" />
+    <Compile Include="System\CommandSystem.cs" />
+    <Compile Include="System\FameSystem.cs" />
+    <Compile Include="System\FeverSystem.cs" />
+    <Compile Include="System\InstallmentSystem.cs" />
+    <Compile Include="System\LocalBuddySystem.cs" />
+    <Compile Include="System\MileageSystem.cs" />
+    <Compile Include="System\SuggestFriend.cs" />
+    <Compile Include="System\VVIPAttachment.cs" />
+    <Compile Include="System\VVIPItem.cs" />
+    <Compile Include="System\VVIPKillCounter.cs" />
+    <Compile Include="System\VVIPSystem.cs" />
+    <Compile Include="System\VVIPWeaponCC.cs" />
+    <Compile Include="System\WaveMode.cs" />
+    <Compile Include="System\WeaponUpgrade.cs" />
+    <Compile Include="System\WeeklyWeapon.cs" />
+    <Compile Include="Tests\ServerListParserTest.cs" />
+    <Compile Include="Tests\ServerInvenTest.cs" />
+    <Compile Include="Tests\Test.cs" />
+    <Compile Include="Tests\UserInvenTest.cs" />
+    <Compile Include="Util\AutoEvent.cs" />
+    <Compile Include="Util\BuddyRelayClient.cs" />
+    <Compile Include="Util\BuddyProfiler.cs" />
+    <Compile Include="Util\CommandParser.cs" />
+    <Compile Include="Util\GMSConnHandler.cs" />
+    <Compile Include="Util\GMSConnHandlerList.cs" />
+    <Compile Include="Util\Megapone.cs" />
+    <Compile Include="Util\InitializePacketInstances.cs" />
+    <Compile Include="Util\OperationGap.cs" />
+    <Compile Include="Util\PerformanceChecker.cs" />
+    <Compile Include="Util\RandomUtil.cs" />
+    <Compile Include="Util\ExtendEnum.cs" />
+    <Compile Include="Util\SharedMethod.cs" />
+    <Compile Include="Util\SharedVariable.cs" />
+    <Compile Include="Util\ServerDataManager.cs" />
+    <Compile Include="Util\ServerInfoReporter.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="TODO_Notes.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <BootstrapperPackage Include=".NETFramework,Version=v4.7.2">
+      <Visible>False</Visible>
+      <ProductName>Microsoft .NET Framework 4.7.2 %28x86 and x64%29</ProductName>
+      <Install>true</Install>
+    </BootstrapperPackage>
+    <BootstrapperPackage Include="Microsoft.Net.Framework.3.5.SP1">
+      <Visible>False</Visible>
+      <ProductName>.NET Framework 3.5 SP1</ProductName>
+      <Install>false</Install>
+    </BootstrapperPackage>
+  </ItemGroup>
+  <ItemGroup />
+  <ItemGroup>
+    <Content Include="Libs\Commons\Commons.csproj" />
+    <Content Include="Libs\DBGWMGR\DBGWManager.csproj" />
+    <Content Include="Libs\iggm_proxy\iggm_proxy.csproj" />
+    <Content Include="Libs\MC.Commons\MC.Commons.csproj" />
+    <Content Include="Libs\Network\Network.csproj" />
+    <Content Include="Libs\PMSConn\PMSConn.csproj" />
+    <Content Include="Libs\Security\Security.csproj" />
+    <Content Include="Libs\STP\STP.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="MockData\*.csv">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- Runtime files the exe reads from its own directory, so a build alone is enough to run it.
+         MapInfo.ini is the 1.0 ServerPH data file as shipped (cp936), not rewritten. -->
+    <Content Include="ServerInfo.ini">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="MapInfo.ini">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <PropertyGroup>
+    <PreBuildEvent>
+    </PreBuildEvent>
+  </PropertyGroup>
+</Project>

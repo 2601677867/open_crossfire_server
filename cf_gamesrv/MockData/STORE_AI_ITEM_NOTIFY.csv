@@ -1,0 +1,4 @@
+# Write procedure : the callers only look at Result, 1 means the DB accepted it.
+#result=1
+RESULT
+1

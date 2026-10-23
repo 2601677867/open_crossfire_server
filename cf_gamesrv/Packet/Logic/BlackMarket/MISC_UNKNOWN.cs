@@ -1,0 +1,81 @@
+﻿using System;
+using cf_gamesrv.Log;
+using cf_gamesrv.Socket;
+using Network.Packet;
+using Network.Server;
+
+namespace cf_gamesrv.Packet.Logic.BlackMarket
+{
+    [PacketImpl(0x0a, 0x09, 0x10)]
+    public class GACHA_UNKNOWN : IPacketImplement
+    {
+       #region Shared
+        
+        private enum EResponse
+        {
+            NORMAL,
+            ERROR
+        }
+
+        public void ProcessPacket(byte[] buff, CMMUserContext token)
+        {
+            //if (buff.Length != ?) { SetLastResult(EPacketError.INCORRECT_PACKET_LENGTH); return; }
+            if (token.tStatInfo.nUserID == -1)
+            {
+                return;
+            }
+
+            try
+            {
+                __DoInternalProcessPacket(new CBufferReader(buff), token);
+            }
+            catch (Exception e)
+            {
+                CServerLog.GetLogger().error(e);
+                //SendResultPacket(EResponse.ERROR);
+            }
+        }
+
+        #endregion
+
+        #region Internal Methods
+        
+        private void __DoInternalProcessPacket(CBufferReader pPackage, CMMUserContext token)
+        {
+            CServerLog.GetLogger().info($"[{token.tStatInfo.nUserID}] MISC_UNKNOWN");
+
+            SendData(token);
+        }
+        
+        #endregion
+
+        #region Send Result
+
+        private void SendData(CMMUserContext token)
+        {
+            try
+            {
+                var packet = new CPacketWriter(0x0a, 0x09, 0x11);
+                // gacha remaining time???
+                //packet.WriteRaw("150000004930323636000000000000000000000001000000493034303900000000000000000000000100000049303732320000000000000000000000010000004930373735000000000000003b7d06000100000049303836300000000000000000000000010000004930383632000000000000000000000001000000493038373500000000000000000000000100000049303837360000000000000000000000010000004930393833000000000000003b7d06000100000049313133390000000000000000000000010000004931313834000000000000000000000001000000493132393300000000000000327d060001000000493132393400000000000000327d0600010000004931333733000000000000000000000001000000493135343400000000000000007d06000100000049313931360000000000000000000000010000004931393138000000000000000000000001000000493139353500000000000000000000000100000049313935370000000000000000000000010000004931393630000000000000000000000001000000493139373300000000000000007d060001000000");
+                //packet.WriteRaw("20000000493032363600ffffffffffffffff0149303430390000000000000000000149303732320000000000000000000149303737350000000000000000000149303836300000000000000000000149303836320000000000000000000149303837350000000000000000000149303837360000000000000000000149303938330000000000000000000149313133390000000000000000000149313138340000000000000000000149313230340000000000ad750f000149313239330000000000000000000149313239340000000000000000000149313334380000000000ad750f0001493133373300000000000000000001493135343400000000000000000001493137313900de9f0f00ffffffff01493138313100de9f0f00dd14220001493139313600000000000000000001493139313800000000000000000001493139353500000000000000000001493139353700000000000000000001493139363000000000000000000001493139373300000000000000000001493139393900000000000000000001493230303100000000000000000001493231373700000000000000000001493232323900000000000000000001493233303500000000005dc2030001493233303800de9f0f00dd14220001493233313300de9f0f00dd14220001");
+                packet.WriteInt(0); // Count
+                
+                // de9f0f00dd142200
+                
+                //packet.WriteString("C0001", 6);
+                //packet.WriteInt(-1);
+                //packet.WriteInt(-1);
+                //packet.WriteByte(1);
+                
+                CServer.SendMessage(token, packet);
+            }
+            catch (Exception e)
+            {
+                CServerLog.GetLogger().error(e);
+            }
+        }
+
+        #endregion
+    }
+}

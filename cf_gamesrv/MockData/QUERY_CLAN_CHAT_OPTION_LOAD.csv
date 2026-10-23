@@ -1,0 +1,4 @@
+# Queried from the guild DB right after the login procedure, 4 Y/N columns.
+# Missing rows are fine, the server then defaults every clan chat channel to Y.
+#result=0
+ALL_CHAT,STEP_CHAT,BOSS_CHAT,UNIT_CHAT
