@@ -842,3 +842,19 @@ gms 31164/14001、hostsrv 21088、gamesrv 28380/10009、loginsrv 9020/13005+1300
 **验证锚点**：登录游戏服日志出现 `[MMCONNECT] result name@0xC8 = 'admin' (5 bytes)`；
 建房后应出现 HOSTMENU 的 ButtonStart。若仍只有"准备"，下一嫌疑是 +0x372（0xa89）——
 它只在 MMCONNECT 时从 +0x372 取 0，需确认由 0x142db0 路径写入 1（或补发 0x01 +0x372=1）。
+
+## 验证确认：问题已解决（2026-12-31 16:30）
+
+用户实测反馈"问题终于解决了"：补齐 `0x01 MMCONNECT_RESULT +0xC8` 昵称后，
+客户端 `0x1518b0(0x18)` 名字匹配命中 → `0x112120` 走 HOSTMENU 分支 →
+房主界面出现"开始游戏"按钮（ButtonStart），且切队仍正常。
+
+- 修复提交：`49098bf`（+0xC8 昵称）叠在 `612c0db`（0x4F ROOM_BOSSCHANGE）与
+  `3e526f1`（切队广播 sender=-1）之上，`git log`: 3e526f1 → 612c0db → 49098bf。
+- 用户关闭全部服务后，AI 16:30 重新拉起四端：
+  gms PID 43316 (:14001)、hostsrv PID 35112、gamesrv PID 37440 (:10009, "GMS0 Connected")、
+  loginsrv PID 41488 (:13005/:13006)；3/0F 心跳、3/11 ROOM_COUNT_CHANGED 均正常。
+- 运行验证锚点（后续回归看这几条）：
+  - `[MMCONNECT] result name@0xC8 = 'admin' ...`
+  - `[ROOM_BOSSCHANGE] ch=.. room=.. team=.. slot=..`
+  - `[BCAST10] second=86 sender=-1 ...`（0x56）

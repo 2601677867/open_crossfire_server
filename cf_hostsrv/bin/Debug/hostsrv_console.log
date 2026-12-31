@@ -233,3 +233,54 @@
 16:28:23.150 [D] [GMS] 3/0F heartbeat echo (len=0)
 16:28:28.154 [D] [GMS] 3/0F heartbeat echo (len=0)
 16:28:33.165 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:28:38.173 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:28:43.173 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:28:48.184 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:28:53.194 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:28:58.216 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:03.213 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:08.208 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:13.224 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:18.238 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:23.247 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:28.261 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:33.256 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:38.278 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:43.293 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:48.301 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:51.741 [I] [GMS] 3/04 GAMESTART: matchKey=1 ch=5 room=0 map=3 mode=0x2 maxUser=16 observerMax=0
+16:29:51.745 [I] [GMS] room created: ch=5 room=0 map=3 mode=0x2 port=12000 addr=0x0100007F users=2
+16:29:51.747 [I] [GMS]   user usn=2 id=2 name=admin2 team=0 slot=0 observer=0 bot=0
+16:29:51.749 [I] [GMS]   user usn=4294967295 id=__BOTS00 name=BOTS team=1 slot=0 observer=0 bot=1
+16:29:51.753 [I] [Bridge] slot 0: launching D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\bin\Debug\ServerAppHost.exe port=12000 mgrHwnd=0x13011A
+16:29:51.756 [E] [Bridge] slot 0: launch failed: 系统找不到指定的文件。
+16:29:51.759 [E] [Bridge] slot 0: cannot forward dwData=5, no bridge hwnd
+16:29:51.762 [E] [GMS] 3/04 forward to slot 0 failed, replying status=1
+16:29:51.764 [I] [GMS] 3/05 STARTING_GAME_RESULT sent: matchKey=1 ch=5 room=0 port=0 addr=0x00000000 status=1
+16:29:51.766 [D] [GMS] 3/11 ROOM_COUNT_CHANGED sent: free=199 normal=1 ai=0 wave=0
+16:29:51.776 [I] [GMS] 3/07 DESTROY_ROOM ch=5 room=0 removed (was port 12000, 2 users)
+16:29:51.779 [I] [GMS] slot 0 now idle (matchKey=1), notifying host for reclaim
+16:29:51.781 [I] [Bridge] slot 0: launching D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\bin\Debug\ServerAppHost.exe port=12000 mgrHwnd=0x13011A
+16:29:51.784 [E] [Bridge] slot 0: launch failed: 系统找不到指定的文件。
+16:29:51.787 [E] [Bridge] slot 0: cannot forward dwData=100, no bridge hwnd
+16:29:51.789 [W] [GMS] slot 0 destroy notification failed (bridge unavailable)
+16:29:51.792 [D] [GMS] 3/11 ROOM_COUNT_CHANGED sent: free=200 normal=0 ai=0 wave=0
+16:29:53.312 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:29:58.329 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:30:03.344 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:30:08.354 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:30:13.351 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:30:18.371 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:30:23.373 [W] [GMS] send 3/0F failed: 无法将数据写入传输连接: 远程主机强迫关闭了一个现有的连接。。
+
+====== 2026-12-31 16:30:42 hostsrv start (pid=35112) ======
+16:30:42.964 [I] [Bridge] GSM manager window ready: hwnd=0xD02A6
+16:30:42.980 [I] [INIT] CMainServer running: mode=native ServerAppHost, ports 12000..12004, GMS link 127.0.0.1:14001
+16:30:42.987 [I] [GMS] connected to 127.0.0.1:14001
+16:30:42.992 [I] [GMS] 3/00 CONNECT sent: serverNumber=1 freeRooms=200 setting=200 play(normal=0, ai=0, wave=0)
+16:30:42.998 [I] [GMS] 3/01 connect result: 0
+16:30:43.003 [D] [GMS] 3/11 ROOM_COUNT_CHANGED sent: free=200 normal=0 ai=0 wave=0
+16:30:47.988 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:30:53.012 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:30:58.014 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:03.021 [D] [GMS] 3/0F heartbeat echo (len=0)
