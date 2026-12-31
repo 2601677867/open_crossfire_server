@@ -150,12 +150,22 @@ namespace cf_gamesrv.NetworkHandler
                     cPacket.SetSecondClass(PROTOCOL_ROOMBOTS_ADD_RESULT);
                     cPacket.CopyToUserDataArea(tProtoRoomBotsAddResult);
 
+                    // Alternate teams: the original loop fills the host's own team first
+                    // (BL slots 0..n before GR is ever touched), so a single-player room
+                    // ends up with everyone on one side and IsAllReady's balance check
+                    // (other side == 0) rejects START_GAME forever. Alternating keeps
+                    // both sides populated regardless of how many bots are added.
                     for (short i = 0; i < MM_ROOM_TEAM_MAX_USER; i++)
                     {
+                        var nFirst = (short)(i % 2 == 0 ? TEAM_INDEX_BLACK_LIST : TEAM_INDEX_GLOBAL_RISK);
+                        var nSecond = (short)(nFirst == TEAM_INDEX_BLACK_LIST
+                            ? TEAM_INDEX_GLOBAL_RISK
+                            : TEAM_INDEX_BLACK_LIST);
+
                         var nSlotIndex = g_pChannelMgmt.AddBot(
                             cContext.tStatInfo.nChannelID,
                             cContext.tStatInfo.nRoomID,
-                            TEAM_INDEX_BLACK_LIST,
+                            nFirst,
                             i);
 
                         if (nSlotIndex >= 0)
@@ -163,16 +173,16 @@ namespace cf_gamesrv.NetworkHandler
                             tProtoRoomBotsAddResult.eResult = ROOMBOTSADD.ROOMBOTSADD_SUCCESS;
                             CServer.SendMessage(cContext, cPacket);
                             SendChangeBotsData(CHANGEBOTSDATA.CHANGEBOTSDATA_ADD,
-                                TEAM_INDEX_BLACK_LIST, nSlotIndex, cContext);
+                                nFirst, nSlotIndex, cContext);
                             SendChangeChannelRoomList(CHANNELROOM.CHANNELROOM_CHANGE,
                                 -1, cContext.tStatInfo.nChannelID, cContext.tStatInfo.nRoomID, -1);
                             return;
                         }
-                    
+
                         nSlotIndex = g_pChannelMgmt.AddBot(
                             cContext.tStatInfo.nChannelID,
                             cContext.tStatInfo.nRoomID,
-                            TEAM_INDEX_GLOBAL_RISK,
+                            nSecond,
                             i);
 
                         if (nSlotIndex >= 0)
@@ -180,7 +190,7 @@ namespace cf_gamesrv.NetworkHandler
                             tProtoRoomBotsAddResult.eResult = ROOMBOTSADD.ROOMBOTSADD_SUCCESS;
                             CServer.SendMessage(cContext, cPacket);
                             SendChangeBotsData(CHANGEBOTSDATA.CHANGEBOTSDATA_ADD,
-                                TEAM_INDEX_GLOBAL_RISK, nSlotIndex, cContext);
+                                nSecond, nSlotIndex, cContext);
                             SendChangeChannelRoomList(CHANNELROOM.CHANNELROOM_CHANGE,
                                 -1, cContext.tStatInfo.nChannelID, cContext.tStatInfo.nRoomID, -1);
                             return;
@@ -189,7 +199,7 @@ namespace cf_gamesrv.NetworkHandler
                 }
             }
         }
-        
+
         private static void OnMacroTeamChattingSend(CMMUserContext cContext, CPacket cPacket)
         {
             var nChannelID = cContext.tStatInfo.nChannelID;
@@ -322,12 +332,19 @@ namespace cf_gamesrv.NetworkHandler
                     cPacket.SetSecondClass(PROTOCOL_ROOMBOTS_ADD_RESULT);
                     cPacket.CopyToUserDataArea(tProtoRoomBotsAddResult);
 
+                    // Alternate teams (see OnMacroChattingSend): keep both sides
+                    // populated so the START_GAME balance check can pass.
                     for (short i = 0; i < MM_ROOM_TEAM_MAX_USER; i++)
                     {
+                        var nFirst = (short)(i % 2 == 0 ? TEAM_INDEX_BLACK_LIST : TEAM_INDEX_GLOBAL_RISK);
+                        var nSecond = (short)(nFirst == TEAM_INDEX_BLACK_LIST
+                            ? TEAM_INDEX_GLOBAL_RISK
+                            : TEAM_INDEX_BLACK_LIST);
+
                         var nSlotIndex = g_pChannelMgmt.AddBot(
                             cContext.tStatInfo.nChannelID,
                             cContext.tStatInfo.nRoomID,
-                            TEAM_INDEX_BLACK_LIST,
+                            nFirst,
                             i);
 
                         if (nSlotIndex >= 0)
@@ -335,16 +352,16 @@ namespace cf_gamesrv.NetworkHandler
                             tProtoRoomBotsAddResult.eResult = ROOMBOTSADD.ROOMBOTSADD_SUCCESS;
                             CServer.SendMessage(cContext, cPacket);
                             SendChangeBotsData(CHANGEBOTSDATA.CHANGEBOTSDATA_ADD,
-                                TEAM_INDEX_BLACK_LIST, nSlotIndex, cContext);
+                                nFirst, nSlotIndex, cContext);
                             SendChangeChannelRoomList(CHANNELROOM.CHANNELROOM_CHANGE,
                                 -1, cContext.tStatInfo.nChannelID, cContext.tStatInfo.nRoomID, -1);
                             return;
                         }
-                    
+
                         nSlotIndex = g_pChannelMgmt.AddBot(
                             cContext.tStatInfo.nChannelID,
                             cContext.tStatInfo.nRoomID,
-                            TEAM_INDEX_GLOBAL_RISK,
+                            nSecond,
                             i);
 
                         if (nSlotIndex >= 0)
@@ -352,7 +369,7 @@ namespace cf_gamesrv.NetworkHandler
                             tProtoRoomBotsAddResult.eResult = ROOMBOTSADD.ROOMBOTSADD_SUCCESS;
                             CServer.SendMessage(cContext, cPacket);
                             SendChangeBotsData(CHANGEBOTSDATA.CHANGEBOTSDATA_ADD,
-                                TEAM_INDEX_GLOBAL_RISK, nSlotIndex, cContext);
+                                nSecond, nSlotIndex, cContext);
                             SendChangeChannelRoomList(CHANNELROOM.CHANNELROOM_CHANGE,
                                 -1, cContext.tStatInfo.nChannelID, cContext.tStatInfo.nRoomID, -1);
                             return;

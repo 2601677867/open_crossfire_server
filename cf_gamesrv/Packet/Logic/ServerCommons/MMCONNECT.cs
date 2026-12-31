@@ -161,9 +161,13 @@ namespace cf_gamesrv.Packet.Logic.ServerCommons
                 return;
             }
 
-            var name = "[DUMMY]";
+            // Nickname must be unique per USN: the mock fixture returns the same row for
+            // every query, so two clients would otherwise both display the same name and
+            // any USN-keyed lookup treats them as one account. Mirrors the debug-login
+            // allocator in cf_loginsrv (USN=1 -> admin, then admin2, admin3, ...).
+            var name = USN == 1 ? "admin" : "admin" + USN;
 
-            cContext.tStatInfo.szCallName = cParser.GetString(1);
+            cContext.tStatInfo.szCallName = name;
             cContext.tStatInfo.nLevel = cParser.GetByte(2);
             // token.Authority = data.data[0, 2]    varchar(1)
             cContext.tStatInfo.szName = name;

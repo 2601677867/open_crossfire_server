@@ -1,0 +1,13 @@
+# CF_ATTENDANCE_REWARD, 3 columns read by CAttendanceSystem.LoadAttendanceRewardInfo.
+# DAY 1..7 (MAX_ATTENDANCE_DAY) and -1 for the weekend bonus, REWARD_TYPE :
+# 1 GP, 2 FEVER gauge, 5 MP. An empty table aborts the server start.
+#result=0
+DAY,REWARD_TYPE,REWARD_VALUE
+1,1,1000
+2,1,2000
+3,1,3000
+4,1,4000
+5,1,5000
+6,1,6000
+7,1,7000
+-1,5,5000

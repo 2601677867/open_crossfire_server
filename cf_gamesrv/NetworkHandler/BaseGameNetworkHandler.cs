@@ -134,7 +134,14 @@ namespace cf_gamesrv.NetworkHandler
                 return GETUSERDATA_FROMDBSERVER_RESULT.DB_ERROR;
             }
 
-            cContext.tStatInfo.szCallName = CBase64.Decode(cParser.GetString(1));
+            // STORE_PLAYER_GAME_LOGIN's mock fixture carries one hardcoded NICK for all
+            // USNs, which made both clients display the same name. Generate the nickname
+            // from the USN exactly like the debug-login allocator (USN=1 -> admin,
+            // then admin2, admin3, ...) and keep only the flag columns from the fixture.
+            cContext.tStatInfo.szCallName =
+                cContext.tStatInfo.nUserID == 1
+                    ? "admin"
+                    : "admin" + cContext.tStatInfo.nUserID;
             cContext.tStatInfo.bSupervisor = cParser.GetString(2) != "N";
             
             var szHoldType = cParser.GetString(3);

@@ -2,6 +2,7 @@
 using cf_gamesrv.Log;
 using cf_gamesrv.Manager;
 using cf_gamesrv.Manager.ManagerUtil;
+using cf_gamesrv.MgmtNetworkHandler;
 using cf_gamesrv.NetworkHandler;
 using cf_gamesrv.Socket;
 using cf_gamesrv.Util;
@@ -9,6 +10,8 @@ using Network.Packet;
 using Network.Protocol;
 using Network.ProtocolStruct;
 using Network.Server;
+
+using static cf_gamesrv.Util.GlobalVariable;
 
 namespace cf_gamesrv.Packet.Logic.Room
 {
@@ -161,20 +164,32 @@ namespace cf_gamesrv.Packet.Logic.Room
 
         private void SendToGMS(CRoom pRoomInfo, CMMUserContext cContext)
         {
+            // 1.0 2/09 (0x368) is forwarded by the GMS to the game host as 3/0B; it carries
+            // the 0x35C user record of the joining player.
             var tResult = new GMS_PK.PROTO_GMGMT_GAMEJOIN();
+            tResult.dwGameServerManagerKeyIP = pRoomInfo.m_dwGameMgmtKeyIP;
             tResult.nGameServerManagerKey = pRoomInfo.m_nGameServerManagerKey;
-            //tResult.nServerNumber = cContext.tStatInfo.nServerID;
             tResult.nChannelNumber = cContext.tStatInfo.nChannelID;
             tResult.nRoomNumber = cContext.tStatInfo.nRoomID;
 
-            //CBaseGameNetworkHandler.CopyUserInfo(cContext, ref tResult.tProtoMgmtGameStartUserInfo,
-            //    pRoomInfo.m_eRoundType, cContext.tStatInfo.nTeamIndex, cContext.tStatInfo.nSlotIndex, false);
-            
-            var CPacketWriter = new CPacketWriter();
-            CPacketWriter.SetFirstClass(GMS_PK.PROTOCOL_MM);
-            CPacketWriter.SetSecondClass(GMS_PK.PROTOCOL_GMGMT_GAMEJOIN);
-            CPacketWriter.CopyToUserDataArea(tResult);                    
-            CGMSConnHandlerList.GetInstance().SendPacket(pRoomInfo.m_nGameMgmtServerKey, CPacketWriter);
+            var cRoomInfo = g_pChannelMgmt.GetRoomInfo(cContext.tStatInfo.nChannelID, cContext.tStatInfo.nRoomID);
+            if (cRoomInfo != null)
+            {
+                for (var i = 0; i < P_SZ.MM_ROOM_TEAM_MAX_USER; i++)
+                {
+                    if (cRoomInfo.m_aBlackListPlayers[i].nClientKey == cContext.nClientKey)
+                        CBaseGameNetworkHandler.CopyUserInfo(ref tResult.tProtoJoinHost.sUserInfo,
+                            ref cRoomInfo.m_aBlackListPlayers[i], i, cRoomInfo.bEliteMode, cRoomInfo.eGameRule,
+                            cRoomInfo.nRealMapType);
+
+                    if (cRoomInfo.m_aGlobalRiskPlayers[i].nClientKey == cContext.nClientKey)
+                        CBaseGameNetworkHandler.CopyUserInfo(ref tResult.tProtoJoinHost.sUserInfo,
+                            ref cRoomInfo.m_aGlobalRiskPlayers[i], i, cRoomInfo.bEliteMode, cRoomInfo.eGameRule,
+                            cRoomInfo.nRealMapType);
+                }
+            }
+
+            CGmsLink10.SendGameJoin10(ref tResult);
         }
 
         #endregion

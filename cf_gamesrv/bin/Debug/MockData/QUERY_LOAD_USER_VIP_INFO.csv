@@ -1,0 +1,5 @@
+# Read by GetUserVIPDataFromDBServer : VIP level, expire date, green community state.
+# No row keeps the account a normal player ; column 2 is DateTime.Parse()d, so a row
+# has to carry a real date.
+#result=0
+VIP_LEVEL,VIP_EXPIRE_DATE,GREEN_COMMUNITY_STATUS

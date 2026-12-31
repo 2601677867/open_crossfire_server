@@ -1,0 +1,18 @@
+# Owned characters, 3 + 14 columns.
+# 1 : ITEM_ID of a type C row in QUERY_SELECT_ITEM_INFO, a missing row there is fatal
+#     (GetInfoByID() returns null and the next line dereferences it).
+# 3 : EFF_DATE, 30001231235959 means permanent (CCharItem.IsPeriodCharacter).
+# 4..: default dress inven SRLs, 7 parts x 2 layers, 0 = none. Zero is authentic : the 1.0
+#      bak's CF_CHAR_ITEM_INFO - where those SRLs come from - is empty, and the real account
+#      owns no type D rows either. It does not leave the character undressed, because the
+#      loader re-injects the parts listed in the catalogue DRESS1-7 with virtual SRLs (see
+#      GetInvenDataFromDBServerToSepQuery), which is also what the buy path produces.
+# This account owns the OMOH character, which is what CF_ITEM_GET_LOG_GAME_POINT row 1 of the
+# real test account bought first. With no row here the client reads the empty warehouse as a
+# new user and forces the character buy window instead (1.0 itself also flags that with
+# MMCONNECT_NOSUCH_CHARACTER, but sending that result made the 1.0 client drop the connection,
+# so the lobby answer stays SUCCESS and only the data is new-user). Comment this row out -
+# and the bags in QUERY_SELECT_USERSACK - to go back through that window.
+#result=0
+CHAR_ITEM_ID,c2,EFF_DATE,DRESS1_1,DRESS1_2,DRESS2_1,DRESS2_2,DRESS3_1,DRESS3_2,DRESS4_1,DRESS4_2,DRESS5_1,DRESS5_2,DRESS6_1,DRESS6_2,DRESS7_1,DRESS7_2
+1000000201,,30001231235959,0,0,0,0,0,0,0,0,0,0,0,0,0,0

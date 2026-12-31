@@ -2,6 +2,7 @@ using cf_gamesrv.Config;
 using cf_gamesrv.Log;
 using cf_gamesrv.Manager;
 using cf_gamesrv.Manager.ManagerUtil;
+using cf_gamesrv.MgmtNetworkHandler;
 using cf_gamesrv.Socket;
 using cf_gamesrv.System;
 using cf_gamesrv.Util;
@@ -747,11 +748,8 @@ namespace cf_gamesrv.NetworkHandler
                 tResult.nRoomNumber = cContext.tStatInfo.nRoomID;
                 tResult.tRound = cRoomInfo.cRound;
                 
-                var cSirPacket = new CSirPacket();
-                cSirPacket.SetFirstClass(PROTOCOL_MM);
-                cSirPacket.SetSecondClass(PROTOCOL_GMGMT_GAMEJOIN);
-                cSirPacket.CopyToUserDataArea(tResult);                    
-                CGMSConnHandlerList.GetInstance().Send(cSirPacket);
+                // 1.0 2/09 (0x368): gsmIP, gsmKey, ch, room + the 0x35C user record.
+                CGmsLink10.SendGameJoin10(ref tResult);
             }
             else
             {
@@ -768,8 +766,18 @@ namespace cf_gamesrv.NetworkHandler
             PROTO_START_GAME tStartGame = default;
             var nChannelID = cContext.tStatInfo.nChannelID;
             var nRoomID = cContext.tStatInfo.nRoomID;
-            
-            PROTOCOL_ASSERT( cPacket.CopyFromUserDataArea(ref tStartGame) );
+
+            // 1.0 client sends PROTOCOL_START_GAME (0x42) with an EMPTY payload
+            // (9-byte frame = header+classes+tail, zero user data). The 5-byte
+            // PROTO_START_GAME only arrives from 3.0-era clients. When the
+            // payload is missing, leave tStartGame default and fall back to the
+            // room's own map type at the SetRealMapType call below.
+            var bHasStartGamePayload =
+                cPacket.GetReceivedSize() - P_SZ.PROTOCOL_NON_USER_AREA_SIZE >= 5; // sizeof(PROTO_START_GAME), Pack=1
+            if (bHasStartGamePayload)
+            {
+                PROTOCOL_ASSERT( cPacket.CopyFromUserDataArea(ref tStartGame) );
+            }
 
             var tResult = new PROTO_STARTGAME_RESULT();
             tResult.eResult = STARTGAME_RESULT.STARTGAME_SUCCESS;
@@ -901,7 +909,8 @@ namespace cf_gamesrv.NetworkHandler
             if (tResult.eResult == STARTGAME_RESULT.STARTGAME_SUCCESS)
             { 
                 SendChangeChannelRoomList(CHANNELROOM.CHANNELROOM_CHANGE, -1, nChannelID, nRoomID, -1);
-                g_pChannelMgmt.SetRealMapType(nChannelID, nRoomID, tStartGame.nMapType);
+                g_pChannelMgmt.SetRealMapType(nChannelID, nRoomID,
+                    bHasStartGamePayload ? tStartGame.nMapType : cRoomInfo.nMapType);
                 g_pChannelMgmt.ResetQulifyHostInfo(nChannelID, nRoomID);
                 tResult.eResult = STARTGAME_RESULT.STARTGAME_SUCCESS;
             }

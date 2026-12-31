@@ -1517,13 +1517,13 @@ namespace cf_gamesrv.Manager
             return 1;
         }
         
-        public bool SetRoomGameServerManagerKey(short nRoomID,
-            ref GMS_PK.PROTO_GMGMT_STARTING_GAME_RESULT tProtoGmgmtStartingGameResult)
+        // 1.0 2/03 hands the GSM key ip / id directly on the wire (no 3.0 result struct).
+        public bool SetRoomGameServerManagerKey(short nRoomID, short nGsmKey, uint dwGsmKeyIp)
         {
             if (nRoomID < 0 || nRoomID >= MM_CHANNEL_MAX_ROOM) return false;
             
-            m_aRooms[nRoomID].nGameServerManagerKey = (short) tProtoGmgmtStartingGameResult.m_nGameServerManagerKey;
-            m_aRooms[nRoomID].dwGameServerManagerKeyIP = tProtoGmgmtStartingGameResult.m_dwGSMAddrInet;
+            m_aRooms[nRoomID].nGameServerManagerKey = nGsmKey;
+            m_aRooms[nRoomID].dwGameServerManagerKeyIP = dwGsmKeyIp;
             return true;
         }
         

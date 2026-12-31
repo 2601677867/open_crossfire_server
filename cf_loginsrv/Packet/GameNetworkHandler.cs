@@ -36,18 +36,36 @@ namespace cf_loginsrv.Packet
         private const long DEBUG_ADMIN_USN = 1;
         private const int DEBUG_ADMIN_GAME_POINT = 90000;
 
+        // Per-login USN allocator: every debug login gets a fresh USN so two simultaneous
+        // clients never share one identity (USN collision used to make the 2nd client's
+        // channel/room state resolve onto the 1st client's slots). MockData queries ignore
+        // their USN parameter (GDBGWMock returns the whole fixture), so every USN sees the
+        // same inventory.
+        private static long s_lNextDebugUSN = DEBUG_ADMIN_USN;
+        private static readonly object s_lockDebugUSN = new object();
+        private static long AllocateDebugUSN()
+        {
+            lock (s_lockDebugUSN)
+            {
+                var lUSN = s_lNextDebugUSN;
+                s_lNextDebugUSN = lUSN >= long.MaxValue - 1 ? DEBUG_ADMIN_USN : lUSN + 1;
+                return lUSN;
+            }
+        }
+
         private bool TryProcessDebugLogin(CLGUserContext cContext, PROTO_REQUEST_CONNECT tReqConnect)
         {
             // DEBUG ONLY: accept ANY account/password without touching GDBGW.
             // m_szPassword arrives still KISA-SEED encrypted (the decrypt in OnRequestLogin is
             // commented out), so decoding it here only produces garbage - use the fixed debug name.
-            var szName = DEBUG_ADMIN_ID;
+            var lUSN = AllocateDebugUSN();
+            var szName = lUSN == DEBUG_ADMIN_USN ? DEBUG_ADMIN_ID : DEBUG_ADMIN_ID + lUSN;
 
             CServerLog.GetLogger().warn(
-                "DEBUG MODE: login bypass accepted for ANY account/password (name: '{0}', IP: {1})",
-                szName, cContext.IPAddress);
+                "DEBUG MODE: login bypass accepted for ANY account/password (name: '{0}', USN: {1}, IP: {2})",
+                szName, lUSN, cContext.IPAddress);
 
-            cContext.tStatInfo.lUSN = DEBUG_ADMIN_USN;
+            cContext.tStatInfo.lUSN = lUSN;
             cContext.tStatInfo.szName = szName;
             cContext.tStatInfo.szNick = szName;
             cContext.tStatInfo.nGamePoint = DEBUG_ADMIN_GAME_POINT;
@@ -55,7 +73,7 @@ namespace cf_loginsrv.Packet
             var tConnectRet = new PROTO_REQUEST_CONNECT_RESULT();
             tConnectRet.m_eResult = CONNECTRESULT.CONNECT_SUCCESS;
 
-            tConnectRet.tLoginInfo.m_lUSN = (int) DEBUG_ADMIN_USN;
+            tConnectRet.tLoginInfo.m_lUSN = (int) lUSN;
             NativeUtil.strncpy(ref tConnectRet.tLoginInfo.m_szCallName, szName,
                 SF_MAX_CHARACTER_NAME_LENGTH);
             tConnectRet.tLoginInfo.m_nLevel = 1;

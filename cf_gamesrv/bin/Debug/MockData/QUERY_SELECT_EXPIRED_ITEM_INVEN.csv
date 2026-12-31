@@ -1,0 +1,3 @@
+# Items that expired while the user was offline, 2 columns, empty is valid.
+#result=0
+INVEN_SRL,ITEM_CODE

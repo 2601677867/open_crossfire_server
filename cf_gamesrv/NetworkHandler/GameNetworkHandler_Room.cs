@@ -659,7 +659,12 @@ namespace cf_gamesrv.NetworkHandler
             WriteRoom10Int32(buff, p + 0x18, cRoomInfo.nWinGoal);
             buff[p + 0x1C] = (byte) (cRoomInfo.bEliteMode ? 1 : 0);
 
-            for (var i = 0; i < MM_ROOM_TEAM_MAX_USER; i++)
+            // 1.0 frame layout is 8+8 slots per team (TEAM_B_10 = TEAM_A_10 + 8*0xF0,
+            // total 0xF20 + p). The CRoomInfo slot arrays are 25-deep (3.0 50-user
+            // rooms), so only the first 8 slots of each team fit the 1.0 wire format;
+            // writing MM_ROOM_TEAM_MAX_USER (25) slots per team overruns the 0xFE4
+            // buffer with IndexOutOfRange.
+            for (var i = 0; i < 8; i++)
             {
                 PackSlotInfo10(buff, p + MM_ROOMENTER_TEAM_A_10 + i * MM_SLOTINFO_10_SIZE,
                     ref cRoomInfo.m_aBlackListPlayers[i]);
@@ -679,6 +684,22 @@ namespace cf_gamesrv.NetworkHandler
 
             // p + 0xF4C onwards is only filled by the original for league rooms, and
             // the client ignores it when the league marker stays zero.
+
+#if DEBUG
+            CServerLog.GetLogger().info(
+                "[MM_ROOMENTER] wire slotA0 boss={0} bot={1} obs={2} team={3} usn={4} name='{5}' | " +
+                "slotB0 boss={6} bot={7} obs={8} team={9} usn={10} name='{11}' | max={12} obsMax={13} map={14}",
+                buff[p + MM_ROOMENTER_TEAM_A_10 + 0x00], buff[p + MM_ROOMENTER_TEAM_A_10 + 0x01],
+                buff[p + MM_ROOMENTER_TEAM_A_10 + 0x02], BitConverter.ToInt16(buff, p + MM_ROOMENTER_TEAM_A_10 + 0x04),
+                BitConverter.ToInt32(buff, p + MM_ROOMENTER_TEAM_A_10 + 0x20),
+                ReadRoom10String(buff, p + MM_ROOMENTER_TEAM_A_10 + 0x46, SF_MAX_CHARACTER_NAME_LENGTH),
+                buff[p + MM_ROOMENTER_TEAM_B_10 + 0x00], buff[p + MM_ROOMENTER_TEAM_B_10 + 0x01],
+                buff[p + MM_ROOMENTER_TEAM_B_10 + 0x02], BitConverter.ToInt16(buff, p + MM_ROOMENTER_TEAM_B_10 + 0x04),
+                BitConverter.ToInt32(buff, p + MM_ROOMENTER_TEAM_B_10 + 0x20),
+                ReadRoom10String(buff, p + MM_ROOMENTER_TEAM_B_10 + 0x46, SF_MAX_CHARACTER_NAME_LENGTH),
+                BitConverter.ToInt16(buff, p + 0x02), BitConverter.ToInt16(buff, p + 0x04),
+                BitConverter.ToInt16(buff, p + 0x06));
+#endif
         }
 
         private static void SendRoom10EnterResult(CMMUserContext cContext, byte[] tData)
@@ -811,6 +832,31 @@ namespace cf_gamesrv.NetworkHandler
                 cContext.tStatInfo.nRoomID = nRoomID;
                 cContext.tStatInfo.iUserInChannelLobby = 3;
 
+                // Auto-bot: put one bot on the OPPOSITE team right after the room is
+                // created (and after the host joins the room broadcast group, lobby==3),
+                // so a single client can pass the START_GAME population/balance check
+                // (IsAllReady) without a second player. The chat "addbot" path is
+                // unreliable under the 1.0 client, hence this explicit hook. AddBot
+                // self-guards AI-mode rooms (returns -2 there, they fill via AddAIBot).
+                if (CServerConfig.GetIsBotEnable())
+                {
+                    var nBotSlot = g_pChannelMgmt.AddBot(nChannelID, nRoomID,
+                        TEAM_INDEX_GLOBAL_RISK, 0);
+                    if (nBotSlot >= 0)
+                    {
+                        SendChangeBotsData(CHANGEBOTSDATA.CHANGEBOTSDATA_ADD,
+                            TEAM_INDEX_GLOBAL_RISK, nBotSlot, cContext);
+                        CServerLog.GetLogger().info(
+                            "[ROOM_CREATE] auto-bot added: room = {0}, team = GLOBAL_RISK, slot = {1}",
+                            nRoomID, nBotSlot);
+                    }
+                    else
+                    {
+                        CServerLog.GetLogger().info(
+                            "[ROOM_CREATE] auto-bot NOT added: AddBot returned {0}", nBotSlot);
+                    }
+                }
+
                 CServerLog.GetLogger().etcinfo(
                     "<<<iUserInChannelLobby>> PROTOCOL_MM_ROOMCREATE : {0} CHANNEL : {1} ROOM ======================== {2}",
                     nChannelID, nRoomID, cContext.tStatInfo.szCallName);
@@ -823,6 +869,19 @@ namespace cf_gamesrv.NetworkHandler
                 SendChangeChannelUserList(CHANNELUSER.CHANNELUSER_REMOVE, cContext);
 
                 SendRoom10CreateResult(cContext, tData);
+
+                // 1.0: the room member list UI is populated from the room-enter big
+                // packet (0xFE4, all slots of both teams). The room creator never
+                // sends MM_ROOMENTER itself, so the original server pushes the same
+                // enter result to the host right after the create ACK — without it
+                // the host sees an empty member list (self and bots invisible).
+                // PackRoomEnter10 runs after AddBot, so the bot slot is included.
+                var tEnterData = new byte[MM_ROOMENTER_RESULT_SIZE_10];
+                WriteRoom10Int16(tEnterData, MM_ROOMENTER_ROOM_10, nRoomID);
+                PackRoomEnter10(tEnterData, cRoomInfo, nRoomID);
+                SendRoom10EnterResult(cContext, tEnterData);
+                SendChangeUserList(CHANGEUSERLIST.CHANGEUSERLIST_ADD, cContext.nClientKey);
+
                 CBuddyUtil.OnLocalUserLocationChanged(cContext);
                 return;
             }
@@ -882,8 +941,20 @@ namespace cf_gamesrv.NetworkHandler
             WriteRoom10Int16(tData, 0x10, nSlotIndex);
             tData[0x12] = (byte) (bObserverState ? 1 : 0);
 
-            BCastRoomLobbySend10(PROTOCOL_MATCHMAKING, nSecondClass, 0,
-                cContext.nClientKey, cContext.tStatInfo.nChannelID, cContext.tStatInfo.nRoomID, tData);
+            // 1.0 answers the subject with the 8-byte ROOMTEAM_CHANGE_RESULT and relies on
+            // the 0x14 CHANGE_TEAMINDEX frame to move the slot itself.  The retail
+            // broadcaster (0x4e4270) skips the sender key, but in a 1.0 room the subject
+            // is the only lobby member, so the frame never reaches the client that needs
+            // it and the slot never moves on screen (only the bot, driven by
+            // CHANGE_BOTSDATA, appears to move).  Send it to the sender as well.
+            var bSent = BCastRoomLobbySend10(PROTOCOL_MATCHMAKING, nSecondClass, 0,
+                -1, cContext.tStatInfo.nChannelID, cContext.tStatInfo.nRoomID, tData);
+#if DEBUG
+            CServerLog.GetLogger().info(
+                "[PROTOCOL_CHANGE_TEAMINDEX] send second={0} clientKey={1} name='{2}' team={3} slot={4} obs={5} ok={6}",
+                nSecondClass, cContext.nClientKey, cContext.tStatInfo.szCallName,
+                nTeamIndex, nSlotIndex, bObserverState, bSent);
+#endif
         }
 
         // 1.0 CHANGE_OBSERVERDATA (41) carries a 6-byte request of three shorts and is

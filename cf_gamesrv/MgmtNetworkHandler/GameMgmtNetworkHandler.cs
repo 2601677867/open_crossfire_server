@@ -1,122 +1,141 @@
-﻿using System.Linq;
-using cf_gamesrv.Log;
+﻿using cf_gamesrv.Log;
 using cf_gamesrv.Manager;
 using cf_gamesrv.Manager.ManagerUtil;
 using cf_gamesrv.NetworkHandler;
 using cf_gamesrv.Socket;
 using cf_gamesrv.Util;
-using Commons.Native;
 using Network.Packet;
 using Network.ProtocolStruct;
 using Network.ProtocolStruct.Host;
-using Network.Server;
 
 using static Network.Protocol.P_SZ;
 using static Network.Protocol.GMS_PK;
 using static cf_gamesrv.Util.GlobalVariable;
-using static Network.Assert.ProtocolAssert;
 
 namespace cf_gamesrv.MgmtNetworkHandler
 {
+    /// <summary>
+    ///     First = 2 (GameMgmtServer / cf_gms) receive handlers.  cf_gamesrv is a 1.0 server:
+    ///     every reply is parsed straight from its 1.0 body layout (see CGmsLink10).
+    /// </summary>
     internal class CGameMgmtNetworkHandler : CBaseGameNetworkHandler
     {
-        private static void OnGMgmtStaringGameResult(CPacket cPacket)
+        /// <summary>
+        ///     2/03 GMSTART_RESULT (0x18): { gsmIP u32, gsmID i16, pad u16, ch u16, room u16,
+        ///     gamePort u32, gameAddr u32, eResult u32 }.  Records the GSM key on the room and
+        ///     hands the game host endpoint to the normal start-host result path.
+        /// </summary>
+        private static void OnGMgmtStartingGameResult(CPacket cPacket)
         {
-            PROTO_GMGMT_STARTING_GAME_RESULT tStartingGameResult = default;
-            PROTOCOL_ASSERT( cPacket.CopyFromUserDataArea(ref tStartingGameResult) );
-           
-            if (tStartingGameResult.m_nChannelId >= 0 && tStartingGameResult.m_nChannelId < MM_CHANNEL_MAX_COUNT &&
-                tStartingGameResult.m_nRoomId >= 0 && tStartingGameResult.m_nRoomId < MM_CHANNEL_MAX_ROOM)
+            var b = CGmsLink10.GetBody(cPacket);
+            if (b == null || b.Length < 0x18)
             {
-                CServerLog.GetLogger().info(
-                    "MGMT_STARTING_GAME_RESULT ({0},{1}) gmsIP {2} gsmIP {3} appIP {4} appPort {5} eResult {6}",
-                    tStartingGameResult.m_nChannelId, tStartingGameResult.m_nRoomId,
-                    tStartingGameResult.m_dwGMSAddrInet, tStartingGameResult.m_dwGSMAddrInet,
-                    tStartingGameResult.tStartHostResult.gameAddr, tStartingGameResult.tStartHostResult.gamePort,
-                    (int)tStartingGameResult.tStartHostResult.eResult);
-                tStartingGameResult.m_dwGSMAddrInet = tStartingGameResult.m_dwGMSAddrInet;
-                tStartingGameResult.tStartHostResult.gameAddr = tStartingGameResult.m_dwGMSAddrInet;
-                
-                g_pChannelMgmt.SetRoomGameServerManagerKey(
-                    tStartingGameResult.m_nChannelId, tStartingGameResult.m_nRoomId, ref tStartingGameResult);
-                ProcessStartHostResult(
-                    tStartingGameResult.m_nChannelId, tStartingGameResult.m_nRoomId, 
-                    ref tStartingGameResult.tStartHostResult, -1);
+                CServerLog.GetLogger().error("[GMGMT_GAMESTART_RESULT] short packet, len : {0}",
+                    b == null ? 0 : b.Length);
+                return;
             }
-            else
+
+            var nGsmIP = CGmsLink10.ReadU32(b, 0x00);
+            var nGsmID = CGmsLink10.ReadI16(b, 0x04);
+            var nChannelId = CGmsLink10.ReadI16(b, 0x08);
+            var nRoomId = CGmsLink10.ReadI16(b, 0x0A);
+            var nGamePort = CGmsLink10.ReadU32(b, 0x0C);
+            var nGameAddr = CGmsLink10.ReadU32(b, 0x10);
+            var nResult = CGmsLink10.ReadU32(b, 0x14);
+
+            CServerLog.GetLogger().info(
+                "MGMT_STARTING_GAME_RESULT ({0},{1}) gsmIP {2} gsmID {3} appIP {4} appPort {5} eResult {6}",
+                nChannelId, nRoomId, nGsmIP, nGsmID, nGameAddr, nGamePort, nResult);
+
+            if (nChannelId < 0 || nChannelId >= MM_CHANNEL_MAX_COUNT ||
+                nRoomId < 0 || nRoomId >= MM_CHANNEL_MAX_ROOM)
             {
                 CServerLog.GetLogger().error(
-                    "[GMGMT_GAMESTART_RESULT]Invalid Channel/Room : {0} {1}",
-                    tStartingGameResult.m_nChannelId, tStartingGameResult.m_nRoomId);
+                    "[GMGMT_GAMESTART_RESULT]Invalid Channel/Room : {0} {1}", nChannelId, nRoomId);
                 return;
             }
+
+            g_pChannelMgmt.SetRoomGameServerManagerKey(nChannelId, nRoomId, nGsmID, nGsmIP);
+
+            var tStartHostResult = new PROTO_START_HOST_RESULT
+            {
+                gamePort = nGamePort,
+                gameAddr = nGameAddr,
+                eResult = (START_HOST_RESULT) nResult
+            };
+            ProcessStartHostResult(nChannelId, nRoomId, ref tStartHostResult, -1);
         }
 
-        private static void OnGMgmtInsertCharacterResult(CPacket cPacket)
+        /// <summary>2/10 BAN_USER (0x08): { ch u16, room u16, usn u32 }.</summary>
+        private static void OnGMgmtBanUser(CPacket cPacket)
         {
-            PROTO_GMGMT_INSERT_CHARACTER_RESULT tInsertCharacterResult = default;
-            PROTOCOL_ASSERT( cPacket.CopyFromUserDataArea(ref tInsertCharacterResult) );
-            
-            CServerLog.GetLogger().info("[OnGMgmtInsertCharacterResult] USN {0} / MM {1}, CH {2}, RM {3}",
-                tInsertCharacterResult.tProtoJoinHostResult.iUserID,
-                tInsertCharacterResult.m_nMMKey,
-                tInsertCharacterResult.m_nChannelId,
-                tInsertCharacterResult.m_nRoomId);
-            
-            if (tInsertCharacterResult.m_nChannelId >= 0 && tInsertCharacterResult.m_nChannelId < MM_CHANNEL_MAX_COUNT &&
-                tInsertCharacterResult.m_nRoomId >= 0 && tInsertCharacterResult.m_nRoomId < MM_CHANNEL_MAX_ROOM)
+            var b = CGmsLink10.GetBody(cPacket);
+            if (b == null || b.Length < 0x08)
             {
-                tInsertCharacterResult.tProtoJoinHostResult.gameAddr = tInsertCharacterResult.m_dwGMSAddrInet;
-                ProcessJoinHostResult(
-                    tInsertCharacterResult.m_nChannelId, tInsertCharacterResult.m_nRoomId, 
-                    ref tInsertCharacterResult.tProtoJoinHostResult);
-            }
-            else
-            {
-                CServerLog.GetLogger().error("[GMGMT_GAMEJOIN_RESULT]Invalid Channel/Room : {0} {1}",
-                    tInsertCharacterResult.m_nChannelId, tInsertCharacterResult.m_nRoomId);
+                CServerLog.GetLogger().info("[GMGMT_BAN_USER] short packet, len : {0}",
+                    b == null ? 0 : b.Length);
                 return;
             }
+
+            ProcessBanUser(CGmsLink10.ReadI16(b, 0x00), CGmsLink10.ReadI16(b, 0x02),
+                CGmsLink10.ReadU32(b, 0x04), cPacket);
         }
 
-        private static void OnGameFinished(CPacket cPacket)
+        /// <summary>2/11 ROUND_CHANGE_NTY (0x06): { ch u16, room u16, round u8, pad }.</summary>
+        private static void OnGMgmtRoundChangeNty(CPacket cPacket)
         {
-            var iGMSIndex = cPacket.GetThirdClass();
-            var cConnection = CGMSConnHandlerList.GetInstance().GetConnection(iGMSIndex);
-            if (cConnection == null)
+            var b = CGmsLink10.GetBody(cPacket);
+            if (b == null || b.Length < 0x05)
             {
-                CServerLog.GetLogger().info("[GMGMT_GAMEFINISHED]Invalid Gms Index : {0}", iGMSIndex);
+                CServerLog.GetLogger().info("[PROTO_GAMEGT_ROUND_CHANGE_NTY] short packet, len : {0}",
+                    b == null ? 0 : b.Length);
                 return;
             }
-            
-            if (cConnection.CopyProtoFinishedGame(cPacket) && cConnection.IsFinishedGamePacketValid())
-            {
-                cConnection.ProcessGameFinished(ref cConnection.GetProtoFinishedGame());
-            }
+
+            ProcessEscapeRoundChange(CGmsLink10.ReadI16(b, 0x00), CGmsLink10.ReadI16(b, 0x02), b[0x04]);
         }
 
-        private static void OnGMgmtUpdateCharacterStat(CPacket cPacket)
+        /// <summary>2/12 MAPLOADING_COMPLETE_NTY (0x0C): { ch u16, room u16, u32, u8, pad3 }.</summary>
+        private static void OnGMgmtMapLoadingCompleteNty(CPacket cPacket)
         {
-            PROTO_GMGMT_UPDATE_CHARACTER_STAT tUpdateCharacterStat = default;
-            PROTOCOL_ASSERT( cPacket.CopyFromUserDataArea(ref tUpdateCharacterStat) );
-            
-            if (tUpdateCharacterStat.nChannelNumber >= 0 &&
-                tUpdateCharacterStat.nChannelNumber <= MM_CHANNEL_MAX_COUNT &&
-                tUpdateCharacterStat.nRoomNumber >= 0 &&
-                tUpdateCharacterStat.nRoomNumber <= MM_CHANNEL_MAX_ROOM)
+            var b = CGmsLink10.GetBody(cPacket);
+            if (b == null || b.Length < 0x04)
             {
-                ProcessHostUserStat(
-                    tUpdateCharacterStat.nChannelNumber,
-                    tUpdateCharacterStat.nRoomNumber,
-                    ref tUpdateCharacterStat.tUserStat,
-                    -1);
+                CServerLog.GetLogger().info("[PROTOCOL_GMGMT_MAPLOADING_COMPLETE_NTY] short packet, len : {0}",
+                    b == null ? 0 : b.Length);
+                return;
             }
-            else
+
+            CServerLog.GetLogger().info("[PROTOCOL_GMGMT_MAPLOADING_COMPLETE_NTY] CHANNEL({0}), ROOM({1})",
+                CGmsLink10.ReadI16(b, 0x00), CGmsLink10.ReadI16(b, 0x02));
+        }
+
+        /// <summary>
+        ///     2/15 KICK_USER (0x14): { ch u16, room u16, usnLo u32, usnHi u32, team u8, slot u8,
+        ///     pad u16, u32 }.  The kick itself is a game-host action; the manager side only
+        ///     records it (the 3.0 dispatcher never handled this message either).
+        /// </summary>
+        private static void OnGMgmtKickUser(CPacket cPacket)
+        {
+            var b = CGmsLink10.GetBody(cPacket);
+            if (b == null || b.Length < 0x14)
             {
-                CServerLog.GetLogger().info(
-                    "[GMGMT_UPDATE_CHARACTER_STAT]Invalid Channel/Room : {0}, {1}", 
-                    tUpdateCharacterStat.nChannelNumber, tUpdateCharacterStat.nRoomNumber);
+                CServerLog.GetLogger().info("[PROTOCOL_GAMEMGT_KICK_USER] short packet, len : {0}",
+                    b == null ? 0 : b.Length);
+                return;
             }
+
+            CServerLog.GetLogger().info(
+                "[PROTOCOL_GAMEMGT_KICK_USER] CHANNEL({0}), ROOM({1}), USN({2}), TEAM({3}), SLOT({4})",
+                CGmsLink10.ReadI16(b, 0x00), CGmsLink10.ReadI16(b, 0x02), CGmsLink10.ReadU32(b, 0x04),
+                b[0x0C], b[0x0D]);
+        }
+
+        private static void LogNotWired10(string szName, CPacket cPacket)
+        {
+            var b = CGmsLink10.GetBody(cPacket);
+            CServerLog.GetLogger().info("[GMS10] {0} not handled yet, dropped (len {1})",
+                szName, b == null ? 0 : b.Length);
         }
 
         public static string OnReceive(CPacket cPacket)
@@ -145,30 +164,31 @@ namespace cf_gamesrv.MgmtNetworkHandler
 
                     return "GMGMT_GSM_TERMINATED";
                 case PROTOCOL_GMGMT_GMSTART_RESULT:
-                    OnGMgmtStaringGameResult(cPacket);
+                    OnGMgmtStartingGameResult(cPacket);
                     return "GMGMT_GMSTART_RESULT";
                 case PROTOCOL_GMGMT_GMJOIN_RESULT:
-                    OnGMgmtInsertCharacterResult(cPacket);
+                    // 1.0 2/0A (0x14) carries a 1.0 join-host result that is not wired yet.
+                    LogNotWired10("2/0A INSERT_CHARACTER_RESULT(0x14)", cPacket);
                     return "GMGMT_GMJOIN_RESULT";
                 case PROTOCOL_GMGMT_GAMEFINISHED:
+                    // 1.0 2/04 (0x36B0) is a single frame, not the 3.0 head/body pair.
+                    LogNotWired10("2/04 FINISHED_GAME(0x36B0)", cPacket);
                     return "GMGMT_GAMEFINISHED";
-                case PROTOCOL_GMGMT_GAMEFINISHED_HEAD:
-                    OnGameFinished(cPacket);
-                    return "GMGMT_GAMEFINISHED_HEAD";
-                case PROTOCOL_GMGMT_GAMEFINISHED_BODY:
-                    OnGameFinished(cPacket);
-                    return "GMGMT_GAMEFINISHED_USER";
                 case PROTOCOL_GMGMT_UPDATE_CHARACTER_STAT:
-                    OnGMgmtUpdateCharacterStat(cPacket);
+                    LogNotWired10("2/06 UPDATE_CHARACTER_STAT(0x370)", cPacket);
                     return "GMGMT_UDT_CHAR_STAT";
                 case PROTOCOL_GMGMT_ROUND_CHANGE_NTY:
-                    ProcessEscapeRoundChange(cPacket);
+                    OnGMgmtRoundChangeNty(cPacket);
                     return "GMGMT_ROUND_CHANGE_NTY";
                 case PROTOCOL_GMGMT_MAPLOADING_COMPLETE_NTY:
+                    OnGMgmtMapLoadingCompleteNty(cPacket);
                     return "GMGMT_MAPLOADING_COMPLETE_NTY";
                 case PROTOCOL_GMGMT_BAN_USER:
-                    ProcessBanUser(cPacket);
+                    OnGMgmtBanUser(cPacket);
                     return "GMGMT_BAN_USER";
+                case PROTOCOL_GMGMT_KICK_USER:
+                    OnGMgmtKickUser(cPacket);
+                    return "GMGMT_KICK_USER";
                 default:
                     CServerLog.GetLogger().info(
                         "unknown gms packet ({0}, {1})",

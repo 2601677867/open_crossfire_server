@@ -22,6 +22,17 @@ namespace cf_gamesrv
             svc.Start(args);
             while (true)
             {
+                if (Console.IsInputRedirected)
+                {
+                    // ReadKey throws on redirected input; EOF (null) means shut down.
+                    var szLine = Console.ReadLine();
+                    if (szLine == null) break;
+                    if (szLine.Trim().Equals("r", StringComparison.OrdinalIgnoreCase))
+                        DebugUtil.DumpRoomInfo();
+                    if (szLine.Trim().Equals("q", StringComparison.OrdinalIgnoreCase)) break;
+                    continue;
+                }
+
                 var chKey = Console.ReadKey();
                 
                 // room debug info

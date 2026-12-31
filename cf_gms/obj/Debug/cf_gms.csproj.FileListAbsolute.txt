@@ -1,0 +1,14 @@
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\obj\Debug\cf_gms.csproj.AssemblyReference.cache
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\obj\Debug\cf_gms.csproj.CoreCompileInputs.cache
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\bin\Debug\ServerInfo.ini
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\bin\Debug\cf_gms.exe
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\bin\Debug\cf_gms.pdb
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\bin\Debug\Commons.dll
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\bin\Debug\Network.dll
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\bin\Debug\Security.dll
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\bin\Debug\Commons.pdb
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\bin\Debug\Network.pdb
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\bin\Debug\Security.pdb
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\obj\Debug\cf_gms.csproj.Up2Date
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\obj\Debug\cf_gms.exe
+D:\Works\reverse_cf\open_crossfire_server\cf_gms\obj\Debug\cf_gms.pdb

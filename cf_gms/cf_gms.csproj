@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{7C4E2B1A-5D3F-4A8E-9B61-2F0C8D4E6A93}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>cf_gms</RootNamespace>
+    <AssemblyName>cf_gms</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <TargetFrameworkProfile />
+    <IsWebBootstrapper>false</IsWebBootstrapper>
+    <LangVersion>8</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishUrl>publish\</PublishUrl>
+    <Install>true</Install>
+    <InstallFrom>Disk</InstallFrom>
+    <UpdateEnabled>false</UpdateEnabled>
+    <UpdateMode>Foreground</UpdateMode>
+    <UpdateInterval>7</UpdateInterval>
+    <UpdateIntervalUnits>Days</UpdateIntervalUnits>
+    <UpdatePeriodically>false</UpdatePeriodically>
+    <UpdateRequired>false</UpdateRequired>
+    <MapFileExtensions>true</MapFileExtensions>
+    <ApplicationRevision>0</ApplicationRevision>
+    <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
+    <UseApplicationTrust>false</UseApplicationTrust>
+    <BootstrapperEnabled>true</BootstrapperEnabled>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <!-- Console program in DEBUG (Application.StartProgram). ServerInfo.ini is copied next to
+         the exe by the Content item below, and the config is always read from that folder. -->
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>1</WarningLevel>
+    <Prefer32Bit>true</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup>
+    <StartupObject>cf_gms.Application</StartupObject>
+  </PropertyGroup>
+  <PropertyGroup>
+    <RunPostBuildEvent>OnBuildSuccess</RunPostBuildEvent>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Security">
+      <HintPath>..\Libs\Security\bin\Debug_CN\Security.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Libs\Commons\Commons.csproj">
+      <Project>{523B25AD-BFD7-4A25-AC9A-DEE565510E3F}</Project>
+      <Name>Commons</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\Libs\Network\Network.csproj">
+      <Project>{1646521E-31F8-476B-8931-BE658A91E322}</Project>
+      <Name>Network</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Application.cs" />
+    <Compile Include="Config\ServerConfig.cs" />
+    <Compile Include="Config\ServerConfig_Base.cs" />
+    <Compile Include="Config\ServerConfig_Load.cs" />
+    <Compile Include="Config\ServerConfig_SettingCheck.cs" />
+    <Compile Include="GameMgmtServer.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Log\ServerLog.cs" />
+    <Compile Include="MainServer.cs" />
+    <Compile Include="Manager\GameMgr.cs" />
+    <Compile Include="NetworkHandler\BaseNetworkHandler.cs" />
+    <Compile Include="NetworkHandler\GameNetworkHandler.cs" />
+    <Compile Include="Packet\GmsPacket.cs" />
+    <Compile Include="Packet\GmsPacketCodec.cs" />
+    <Compile Include="Packet\ProcessClientData.cs" />
+    <Compile Include="Packet\ProcessCloseClient.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Socket\CBaseNetworkMgr.cs" />
+    <Compile Include="Socket\CGmsUserContext.cs" />
+    <Compile Include="Socket\CNetworkMgr.cs" />
+    <Compile Include="Util\GmsBlockCipher.cs" />
+    <Compile Include="Util\GmsTables.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The exe reads ServerInfo.ini from its own output directory; a build alone is enough to run it. -->
+    <Content Include="ServerInfo.ini">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

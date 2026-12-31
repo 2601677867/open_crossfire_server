@@ -199,15 +199,15 @@ namespace cf_gamesrv.Manager
             }
         }
 
-        public bool SetRoomGameServerManagerKey(short nChannelID, short nRoomID, 
-            ref GMS_PK.PROTO_GMGMT_STARTING_GAME_RESULT tProtoGmgmtStartingGameResult)
+        public bool SetRoomGameServerManagerKey(short nChannelID, short nRoomID,
+            short nGsmKey, uint dwGsmKeyIp)
         {
             var cChannel = GetChannel(nChannelID);
             if (cChannel == null) return false;
             
             lock (m_lockObj)
             {
-                return cChannel.GetRoomMgmt().SetRoomGameServerManagerKey(nRoomID, ref tProtoGmgmtStartingGameResult);
+                return cChannel.GetRoomMgmt().SetRoomGameServerManagerKey(nRoomID, nGsmKey, dwGsmKeyIp);
             }
         }
         

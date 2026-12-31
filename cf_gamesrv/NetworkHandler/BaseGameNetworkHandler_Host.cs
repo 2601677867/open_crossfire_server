@@ -9,6 +9,7 @@ using cf_gamesrv.Inventory.Sack;
 using cf_gamesrv.Log;
 using cf_gamesrv.Manager;
 using cf_gamesrv.Manager.ManagerUtil;
+using cf_gamesrv.MgmtNetworkHandler;
 using cf_gamesrv.Packet.Logic.ServerCommons;
 using cf_gamesrv.PayLetter;
 using cf_gamesrv.Socket;
@@ -17,6 +18,7 @@ using cf_gamesrv.System.Gacha;
 using cf_gamesrv.Util;
 using Commons.Native;
 using DBGWMGR;
+using static Network.Protocol.P_SZ;
 using Network.Packet;
 using Network.Protocol;
 using Network.ProtocolStruct;
@@ -260,14 +262,9 @@ namespace cf_gamesrv.NetworkHandler
                 tChangePlay);
         }
 
-        protected static void ProcessEscapeRoundChange(CPacket cPacket)
+        // 1.0 2/11 ROUND_CHANGE_NTY: the fields arrive at the 1.0 offsets (ch, room, round).
+        protected static void ProcessEscapeRoundChange(short nChannelID, short nRoomID, byte cRound)
         {
-            PROTO_GMGMT_ROUND_CHANGE_NTY tRoundChangeNty = default;
-            PROTOCOL_ASSERT( cPacket.CopyFromUserDataArea(ref tRoundChangeNty) );
-            
-            var nChannelID = tRoundChangeNty.m_nChannelId;
-            var nRoomID = tRoundChangeNty.m_nRoomId;
-
             if (nChannelID == -1 || nRoomID == -1)
             {
                 CServerLog.GetLogger().info(
@@ -281,13 +278,13 @@ namespace cf_gamesrv.NetworkHandler
             {
                 CServerLog.GetLogger().info(
                     "[CBaseGameNetworkHandler::ProcessEscapeRoundChange] Room is not playing, CHANNEL({0}), ROOM({1})",
-                    tRoundChangeNty.m_nChannelId, tRoundChangeNty.m_nRoomId);
+                    nChannelID, nRoomID);
                 return;
             }
             
             var tProtoRoomSettingChange = new PROTO_MM_ROOMSETTING_CHANGE();
             tProtoRoomSettingChange.eChangeFlag |= ROOMSETTINGCHANGEFLAG.ROOMSETTINGCHANGEFLAG_ROUND;
-            tProtoRoomSettingChange.cRound = tRoundChangeNty.m_cRound;
+            tProtoRoomSettingChange.cRound = cRound;
 
             if (cRoomInfo.eGameRule == ROUNDTYPE.ROUNDTYPE_AIMOD ||
                 cRoomInfo.eGameRule == ROUNDTYPE.ROUNDTYPE_AIMOD2 ||
@@ -297,7 +294,7 @@ namespace cf_gamesrv.NetworkHandler
                 {
                     CServerLog.PrintGameRoomLog(
                         "[ProcessRoundChange] tChangeNty.cRound is Strange! Channel : {0}, Room : {1}, RoomRound : {2}, NtyRound : {3}",
-                        nChannelID, nRoomID, cRoomInfo.cRound, tRoundChangeNty.m_cRound);
+                        nChannelID, nRoomID, cRoomInfo.cRound, cRound);
                 }
             }
 
@@ -410,15 +407,10 @@ namespace cf_gamesrv.NetworkHandler
             }
         }
         
-        protected static void ProcessBanUser(CPacket cPacket)
+        // 1.0 2/10 BAN_USER: { ch, room, usn }; the reply packet object is reused as the
+        // carrier of PROTOCOL_GAME_YOUBANNED for the banned player.
+        protected static void ProcessBanUser(short nChannelID, short nRoomID, long iBannedUserUSN, CPacket cPacket)
         {
-            PROTO_GMGMT_BAN_USER tBanUser = default;
-            PROTOCOL_ASSERT( cPacket.CopyFromUserDataArea(ref tBanUser) );
-            
-            var nChannelID = tBanUser.nChannelNumber;
-            var nRoomID = tBanUser.nRoomNumber;
-            var iBannedUserUSN = tBanUser.lUSN;
-
             if (nChannelID == -1 || nRoomID == -1)
             {
                 CServerLog.GetLogger().info(
@@ -477,6 +469,33 @@ namespace cf_gamesrv.NetworkHandler
             }
 
             CMMUserContext cHostContext = null;
+            if (nHostClientKey < 0)
+            {
+                // 1.0 GSM chain: the 3/05 STARTING_GAME_RESULT carries no host client
+                // key, so recover it from the room slots (sHostTeam/sHostIndex, with a
+                // bHosted scan as fallback). Without it the host's JOIN_HOST record and
+                // the personal packets below are never sent and the client times out
+                // with "connection to host delayed" after loading.
+                if (cRoomInfo.sHostIndex >= 0)
+                {
+                    nHostClientKey = cRoomInfo.sHostTeam == TEAM_INDEX_GLOBAL_RISK
+                        ? cRoomInfo.m_aGlobalRiskPlayers[cRoomInfo.sHostIndex].nClientKey
+                        : cRoomInfo.m_aBlackListPlayers[cRoomInfo.sHostIndex].nClientKey;
+                }
+                else
+                {
+                    for (var i = 0; i < P_SZ.MM_ROOM_TEAM_MAX_USER && nHostClientKey < 0; i++)
+                    {
+                        if (cRoomInfo.m_aBlackListPlayers[i].bHosted && cRoomInfo.m_aBlackListPlayers[i].nClientKey >= 0)
+                            nHostClientKey = cRoomInfo.m_aBlackListPlayers[i].nClientKey;
+                        else if (cRoomInfo.m_aGlobalRiskPlayers[i].bHosted && cRoomInfo.m_aGlobalRiskPlayers[i].nClientKey >= 0)
+                            nHostClientKey = cRoomInfo.m_aGlobalRiskPlayers[i].nClientKey;
+                    }
+                }
+                CServerLog.GetLogger().info(
+                    "[MGMT_STARTING_GAME_RESULT] recovered host clientKey={0} (team={1}, slot={2})",
+                    nHostClientKey, cRoomInfo.sHostTeam, cRoomInfo.sHostIndex);
+            }
             if (nHostClientKey >= 0)
             {
                 cHostContext = CMainServer.GetNetworkManager().GetSocketContext(nHostClientKey);
@@ -553,13 +572,39 @@ namespace cf_gamesrv.NetworkHandler
             if (cHostContext != null) tGameServerInfo.nGhostPlayCnt = cHostContext.tStatInfo.nGhostPlayCount;
             tGameServerInfo.szGameLogSerial = cRoomInfo.szGameLogSerial;
 
+#if DEBUG
+            var nDbgStartMembers = 0;
+            for (var dbgI = 0; dbgI < P_SZ.MM_ROOM_TEAM_MAX_USER; dbgI++)
+            {
+                if (cRoomInfo.m_aBlackListPlayers[dbgI].bStartMember &&
+                    cRoomInfo.m_aBlackListPlayers[dbgI].nClientKey >= 0 &&
+                    cRoomInfo.m_aBlackListPlayers[dbgI].nClientKey != 10000)
+                    nDbgStartMembers++;
+                if (cRoomInfo.m_aGlobalRiskPlayers[dbgI].bStartMember &&
+                    cRoomInfo.m_aGlobalRiskPlayers[dbgI].nClientKey >= 0 &&
+                    cRoomInfo.m_aGlobalRiskPlayers[dbgI].nClientKey != 10000)
+                    nDbgStartMembers++;
+            }
+            CServerLog.GetLogger().info(
+                "[GAMESERVER_INFO] hostKey={0} ctxNull={1} csMode={2} result={3} addr={4} port={5} map={6} hostTeam={7} hostIdx={8} ghost={9} serial='{10}' startMembers={11}",
+                nHostClientKey, cHostContext == null, cRoomInfo.m_bCSModeFlag, tGameServerInfo.byResult,
+                tGameServerInfo.gameAddr, tGameServerInfo.gamePort, tGameServerInfo.nMapType,
+                tGameServerInfo.sHostTeam, tGameServerInfo.sHostIndex, tGameServerInfo.nGhostPlayCnt,
+                tGameServerInfo.szGameLogSerial ?? "<null>", nDbgStartMembers);
+#endif
+
             g_pChannelMgmt.SetRoomGameServerInfo(nChannelID, nRoomID,
                 tGameServerInfo.gameAddr, tGameServerInfo.gamePort);
             g_pChannelMgmt.SetIsLoading(nChannelID, nRoomID, false);
             g_pChannelMgmt.SetRecvedHostResult(nChannelID, nRoomID, true);
 
+            // 1.0 CS-mode (GMS-managed ServerAppHost) room: the lobby host is just a
+            // regular player on the game port, so it must receive GAMESERVER_INFO too.
+            // In direct host mode the host gets its endpoint through PROTOCOL_START_HOST
+            // and is excluded here.
             CMainServer.GetNetworkManager().BCastRoomLobbySend2StartMemberOrNot(
-                nHostClientKey, nChannelID, nRoomID, true,
+                cRoomInfo.m_bCSModeFlag ? -1 : nHostClientKey,
+                nChannelID, nRoomID, true,
                 PROTOCOL_MATCHMAKING, PROTOCOL_GAMESERVER_INFO, 0,
                 tGameServerInfo);
             
@@ -592,11 +637,8 @@ namespace cf_gamesrv.NetworkHandler
                         tResult.nRoomNumber = nRoomID;
                         tResult.tRound = cRoomInfo.cRound;
                 
-                        var cSirPacket = new CSirPacket();
-                        cSirPacket.SetFirstClass(PROTOCOL_MM);
-                        cSirPacket.SetSecondClass(PROTOCOL_GMGMT_GAMEJOIN);
-                        cSirPacket.CopyToUserDataArea(tResult);                    
-                        CGMSConnHandlerList.GetInstance().Send(cSirPacket);
+                        // 1.0 2/09 (0x368): gsmIP, gsmKey, ch, room + the 0x35C user record.
+                        CGmsLink10.SendGameJoin10(ref tResult);
                     }
                     else if (nHostClientKey >= 0)
                     {
@@ -627,11 +669,8 @@ namespace cf_gamesrv.NetworkHandler
                         tResult.nRoomNumber = nRoomID;
                         tResult.tRound = cRoomInfo.cRound;
                 
-                        var cSirPacket = new CSirPacket();
-                        cSirPacket.SetFirstClass(PROTOCOL_MM);
-                        cSirPacket.SetSecondClass(PROTOCOL_GMGMT_GAMEJOIN);
-                        cSirPacket.CopyToUserDataArea(tResult);                    
-                        CGMSConnHandlerList.GetInstance().Send(cSirPacket);
+                        // 1.0 2/09 (0x368): gsmIP, gsmKey, ch, room + the 0x35C user record.
+                        CGmsLink10.SendGameJoin10(ref tResult);
                     }
                     else if (nHostClientKey >= 0)
                     {
@@ -905,58 +944,6 @@ namespace cf_gamesrv.NetworkHandler
             }
         }
 
-        private static bool SendGameStartPacketHead(ref PROTO_START_HOST tStartHost, out int nGmsIndex)
-        {
-            var cPacket = new CSirPacket();
-            cPacket.SetFirstClass(PROTOCOL_MM);
-            cPacket.SetSecondClass(PROTOCOL_GMGMT_GAMESTART);
-            cPacket.SetThirdClass(PROTOCOL_STARTING_GAME_HEAD_THIRD);
-            cPacket.CopyToUserDataArea(tStartHost.tStartHeader);
-
-            if (!CGMSConnHandlerList.GetInstance().Send(cPacket, out nGmsIndex))
-            {
-                CServerLog.GetLogger().error(
-                    "GMGMT_GAMESTART First send failed( CHANNEL ID : {0}, ROOM ID : {1} )",
-                    tStartHost.tStartHeader.nChannelNumber, tStartHost.tStartHeader.nRoomNumber);
-                
-                return CGMSConnHandlerList.GetInstance().Send(cPacket);
-            }
-
-            return true;
-        }
-
-        private static bool SendGameStartPacketBody(ref PROTO_START_HOST tStartHost, int nSendIndex, int nGmsIndex)
-        {
-            if (nGmsIndex < 0)
-            {
-                CServerLog.GetLogger().error("SendGameStartPacketBody head send fail");
-                return false;
-            }
-            
-            var tStartHostUser = new PROTO_GMGMT_GAMESTART_USER();
-            tStartHostUser.nChannelNumber = tStartHost.tStartHeader.nChannelNumber;
-            tStartHostUser.nRoomNumber = tStartHost.tStartHeader.nRoomNumber;
-            tStartHostUser.byUserCount = 1;
-            tStartHostUser.tProtoMgmtGameStartUserInfo = tStartHost.pProtoMgmtGameStartUserInfo[nSendIndex];
-            
-            var cPacket = new CSirPacket();
-            cPacket.SetFirstClass(PROTOCOL_MM);
-            cPacket.SetSecondClass(PROTOCOL_GMGMT_GAMESTART);
-            cPacket.SetThirdClass(PROTOCOL_STARTING_GAME_BODY_THIRD);
-            cPacket.CopyToUserDataArea(tStartHostUser);
-
-            if (!CGMSConnHandlerList.GetInstance().SendPacket(nGmsIndex, cPacket))
-            {
-                CServerLog.GetLogger().error(
-                    "GMGMT_GAMESTART First send failed( CHANNEL ID : {0}, ROOM ID : {1} )",
-                    tStartHost.tStartHeader.nChannelNumber, tStartHost.tStartHeader.nRoomNumber);
-                
-                return CGMSConnHandlerList.GetInstance().Send(cPacket);
-            }
-
-            return true;
-        }
-
         private static void ProcessStartHostFailInCSMode(short nChannelID, short nRoomID, CRoomInfo cRoomInfo)
         {
             var tResult = new PROTO_STARTGAME_RESULT();
@@ -981,18 +968,11 @@ namespace cf_gamesrv.NetworkHandler
             g_pChannelMgmt.SetRoomNoEnter(nChannelID, nRoomID, true);
         }
 
+        // 1.0 CS-mode start: a single 2/02 frame carrying the whole 0x3AFC start block
+        // (header 0x3E + 16 user records 0x35C + clan tail).  The 3.0 head/body pair does
+        // not exist on the 1.0 link.
         private static bool OnCSModeStartGame(ref PROTO_START_HOST tStartHost, CRoomInfo cRoomInfo)
         {
-            if (!SendGameStartPacketHead(ref tStartHost, out var nGmsIndex))
-            {
-                CServerLog.GetLogger().error(
-                    "GMGMT_GAMESTART Second send failed( CHANNEL ID : {0}, ROOM ID : {1} )",
-                    tStartHost.tStartHeader.nChannelNumber, tStartHost.tStartHeader.nRoomNumber);
-                ProcessStartHostFailInCSMode(
-                    tStartHost.tStartHeader.nChannelNumber, tStartHost.tStartHeader.nRoomNumber, cRoomInfo);
-                return false;
-            }
-
             if (tStartHost.tStartHeader.nUserCount <= 0)
             {
                 CServerLog.GetLogger().error("GameStart Not Add !!!");
@@ -1001,22 +981,16 @@ namespace cf_gamesrv.NetworkHandler
                 return false;
             }
 
-            for (var i = 0; i < P_SZ.SF_MAX_USER_IN_ROOM; i++)
+            if (!CGmsLink10.SendStartHost10(ref tStartHost))
             {
-                if (!SendGameStartPacketBody(ref tStartHost, i, nGmsIndex))
-                {
-                    CServerLog.GetLogger().error(
-                        "GMGMT_GAMESTART_USER Second send failed( CHANNEL ID : {0}, ROOM ID : {1} )",
-                        tStartHost.tStartHeader.nChannelNumber, tStartHost.tStartHeader.nRoomNumber);
-                    ProcessStartHostFailInCSMode(
-                        tStartHost.tStartHeader.nChannelNumber, tStartHost.tStartHeader.nRoomNumber, cRoomInfo);
-                    return false;
-                }
+                CServerLog.GetLogger().error(
+                    "GMGMT_GAMESTART send failed( CHANNEL ID : {0}, ROOM ID : {1} )",
+                    tStartHost.tStartHeader.nChannelNumber, tStartHost.tStartHeader.nRoomNumber);
+                ProcessStartHostFailInCSMode(
+                    tStartHost.tStartHeader.nChannelNumber, tStartHost.tStartHeader.nRoomNumber, cRoomInfo);
+                return false;
             }
-            
-            //cRoomInfo.nGameServerManagerKey = nGmsIndex;
-            //cRoomInfo.dwGameServerManagerKeyIP = NativeUtil.inet_addr(
-            //    CGMSConnHandlerList.GetInstance().GetConnection(pRoomInfo.m_nGameMgmtServerKey).GetAddress());
+
             return true;
         }
 

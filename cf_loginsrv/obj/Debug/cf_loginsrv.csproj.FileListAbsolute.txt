@@ -16,3 +16,4 @@ D:\Works\reverse_cf\open_crossfire_server\cf_loginsrv\obj\Debug\cf_loginsrv.cspr
 D:\Works\reverse_cf\open_crossfire_server\cf_loginsrv\obj\Debug\cf_login.52C42B59.Up2Date
 D:\Works\reverse_cf\open_crossfire_server\cf_loginsrv\obj\Debug\cf_loginsrv.exe
 D:\Works\reverse_cf\open_crossfire_server\cf_loginsrv\obj\Debug\cf_loginsrv.pdb
+D:\Works\reverse_cf\open_crossfire_server\cf_loginsrv\bin\Debug\ServerInfo.ini

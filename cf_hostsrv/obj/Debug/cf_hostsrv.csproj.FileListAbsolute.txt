@@ -1,0 +1,10 @@
+D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\obj\Debug\cf_hostsrv.csproj.AssemblyReference.cache
+D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\obj\Debug\cf_hostsrv.csproj.CoreCompileInputs.cache
+D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\bin\Debug\ServerInfo.ini
+D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\bin\Debug\cf_hostsrv.exe
+D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\bin\Debug\cf_hostsrv.pdb
+D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\bin\Debug\Commons.dll
+D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\bin\Debug\Commons.pdb
+D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\obj\Debug\cf_hostsrv.csproj.Up2Date
+D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\obj\Debug\cf_hostsrv.exe
+D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\obj\Debug\cf_hostsrv.pdb

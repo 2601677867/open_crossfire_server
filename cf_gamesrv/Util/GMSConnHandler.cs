@@ -50,7 +50,7 @@ namespace cf_gamesrv.Util
                 m_iHeartbeatCount = 0;
                 return;
             }
-            
+
             cPacket.SetThirdClass(m_byIndex);
 
             try

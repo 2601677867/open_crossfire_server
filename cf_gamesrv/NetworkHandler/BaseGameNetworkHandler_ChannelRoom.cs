@@ -199,8 +199,13 @@ namespace cf_gamesrv.NetworkHandler
                 WriteRoom10Int32(tData, MM_CHANGE_USER_TEAM_EFFECT_10,
                     (int) cRoomInfo.m_dwTeamEffectCount);
 
-            var nBCastClientKey = eChangeUserList == CHANGEUSERLIST.CHANGEUSERLIST_MOVE
-                ? -1 : cContext.nClientKey;
+            // 1.0 rooms are almost always one lobby client plus a bot, and
+            // BCastRoomLobbySend10 skips the sender key, so the subject never got its
+            // own CHANGEUSERLIST_ADD / MOVE (no local user entry -> host button never
+            // appeared, team switch only moved the bot).  ADD and MOVE now reach the
+            // subject too; REMOVE stays exclusive to the remaining members.
+            var nBCastClientKey = eChangeUserList == CHANGEUSERLIST.CHANGEUSERLIST_REMOVE
+                ? cContext.nClientKey : -1;
 
             return BCastRoomLobbySend10(PROTOCOL_MATCHMAKING, PROTOCOL_CHANGE_USERLIST, 0,
                 nBCastClientKey, nChannelID, nRoomID, tData);
@@ -337,6 +342,7 @@ namespace cf_gamesrv.NetworkHandler
             cPacketWriter.SetThirdClass((byte) nThirdClass);
             cPacketWriter.WriteByteArray(tData, 0, tData.Length);
 
+            var nSent = 0;
             for (var i = 0; i < SF_MAX_USER_IN_ROOM; i++)
             {
                 var nClientKeyInRoom = g_pChannelMgmt.GetClientKeyInRoom(nChannelID, nRoomID, i);
@@ -347,8 +353,18 @@ namespace cf_gamesrv.NetworkHandler
                 if (cContext == null || cContext.tStatInfo.iUserInChannelLobby != 3) continue;
 
                 CServer.SendMessage(cContext, cPacketWriter);
+                nSent++;
             }
 
+#if DEBUG
+            if (nSecondClass == PROTOCOL_CHANGE_USERLIST || nSecondClass == PROTOCOL_CHANGE_TEAMINDEX ||
+                nSecondClass == PROTOCOL_CHANGE_READY || nSecondClass == PROTOCOL_CHANGE_BOTSDATA)
+            {
+                CServerLog.GetLogger().info(
+                    "[BCAST10] second={0} sender={1} ch={2} room={3} len={4} sent={5}",
+                    nSecondClass, nSenderClientKey, nChannelID, nRoomID, tData.Length, nSent);
+            }
+#endif
             return true;
         }
 
@@ -405,8 +421,10 @@ namespace cf_gamesrv.NetworkHandler
             WriteRoom10String(tData, 0x00, SF_MAX_CHARACTER_NAME_LENGTH, cContext.tStatInfo.szCallName);
             tData[0x0D] = (byte) (bReady ? 1 : 0);
 
+            // Include the subject: in a 1.0 room it is the only client that would
+            // ever need its own ready flag mirrored back into the slot list.
             BCastRoomLobbySend10(PROTOCOL_MATCHMAKING, PROTOCOL_CHANGE_READY, 0,
-                cContext.nClientKey, cContext.tStatInfo.nChannelID, cContext.tStatInfo.nRoomID, tData);
+                -1, cContext.tStatInfo.nChannelID, cContext.tStatInfo.nRoomID, tData);
         }
         
         public static void BroadcastChangePlay(CMMUserContext cContext, bool bPlay)
@@ -428,6 +446,15 @@ namespace cf_gamesrv.NetworkHandler
         // The room record inside an MM_ROOMENTER or QUICKJOIN reply starts at +0x04,
         // followed by the 8+8 team slot arrays.
         protected const int MM_ROOMENTER_ROOM_10 = 0x04;
+        // Original packer (cf_gamesrv.exe 0x4c7818..0x4c7960):
+        //   [ebp-0x211ec] = &record, where record = buffer + 0x04 (the result dword
+        //   at buffer+0x00 is skipped by that pointer, NOT by the packer argument).
+        //   slot A = record + i*0xF0 + 0x20  -> wire 0x04 + 0x20 + i*0xF0 = 0x24 + i*0xF0
+        //   slot B = record + i*0xF0 + 0x7A0 -> wire 0x04 + 0x7A0 + i*0xF0 = 0x7A4 + i*0xF0
+        // PackRoomEnter10 already carries that +0x04 in `p` (MM_ROOMENTER_ROOM_10),
+        // so the offsets added to `p` are the raw record-relative displacements
+        // 0x20 / 0x7A0. Adding another 4 here shifted the whole slot area by +4 and
+        // made every slot field (USN/name/flags) land on the wrong bytes.
         protected const int MM_ROOMENTER_TEAM_A_10 = 0x20;
         protected const int MM_ROOMENTER_TEAM_B_10 = 0x7A0;
 
