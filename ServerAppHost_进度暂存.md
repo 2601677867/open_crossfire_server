@@ -858,3 +858,19 @@ gms 31164/14001、hostsrv 21088、gamesrv 28380/10009、loginsrv 9020/13005+1300
   - `[MMCONNECT] result name@0xC8 = 'admin' ...`
   - `[ROOM_BOSSCHANGE] ch=.. room=.. team=.. slot=..`
   - `[BCAST10] second=86 sender=-1 ...`（0x56）
+
+## 第三次"高负载"：ServerAppHost.exe 未随迁（2026-12-31 16:34，已修）
+
+**原因**：cf_hostsrv 从 `open_crossfire_server/cf_hostsrv/bin/Debug` 运行，桥默认
+`workDir + "ServerAppHost.exe"`（MainServer.cs:51-54 + ServerInfo.ini 未配 ServerAppHostExe），
+但该 exe 只在 `open_crossfire_server/serverapp_host/`，bin/Debug 里没有 → Process.Start 抛
+FileNotFoundException → 重试 3 次机制对它无效（非 rc=5 场景）→ 3/04 forward failed →
+3/05 status=1 → 客户端"该服务器已达到高负载"，随 3/07 DESTROY_ROOM。
+ServerAppHost 自身按 cwd/exeDir/`D:/Works/reverse_cf/CFServerFull/cf_hostsrv` 顺序找 server.dll，
+CFServerFull 那份还在，故只需把 exe 放进 hostsrv 运行目录。
+
+**修复/部署**：复制 `serverapp_host/ServerAppHost.exe`(59904B, 13:43 版) 与 `.config`
+到 `cf_hostsrv/bin/Debug/`；重启 cf_hostsrv（PID 37996，16:34:12）：
+`[INIT] mode=native ServerAppHost`、3/01 connect result=0、3/0F 心跳正常，其余三端未动。
+**验证锚点**：点开始后 hostsrv 日志应出现 `[Bridge] slot 0: launch ... ServerAppHost.exe port=12000`
+后紧跟 `bridge hwnd=... ready` / `[Engine] ...`，gms 3/05 应为 status=0。

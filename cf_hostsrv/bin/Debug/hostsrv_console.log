@@ -284,3 +284,68 @@
 16:30:53.012 [D] [GMS] 3/0F heartbeat echo (len=0)
 16:30:58.014 [D] [GMS] 3/0F heartbeat echo (len=0)
 16:31:03.021 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:08.040 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:13.042 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:18.045 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:23.053 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:28.068 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:33.079 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:38.082 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:43.082 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:48.089 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:53.096 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:31:58.095 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:03.099 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:03.725 [I] [GMS] 3/04 GAMESTART: matchKey=1 ch=4 room=0 map=3 mode=0x2 maxUser=16 observerMax=0
+16:32:03.732 [I] [GMS] room created: ch=4 room=0 map=3 mode=0x2 port=12000 addr=0x0100007F users=2
+16:32:03.735 [I] [GMS]   user usn=1 id=1 name=admin team=0 slot=0 observer=0 bot=0
+16:32:03.738 [I] [GMS]   user usn=4294967295 id=__BOTS00 name=BOTS team=1 slot=0 observer=0 bot=1
+16:32:03.742 [I] [Bridge] slot 0: launching D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\bin\Debug\ServerAppHost.exe port=12000 mgrHwnd=0xD02A6
+16:32:03.745 [E] [Bridge] slot 0: launch failed: 系统找不到指定的文件。
+16:32:03.748 [E] [Bridge] slot 0: cannot forward dwData=5, no bridge hwnd
+16:32:03.752 [E] [GMS] 3/04 forward to slot 0 failed, replying status=1
+16:32:03.755 [I] [GMS] 3/05 STARTING_GAME_RESULT sent: matchKey=1 ch=4 room=0 port=0 addr=0x00000000 status=1
+16:32:03.757 [D] [GMS] 3/11 ROOM_COUNT_CHANGED sent: free=199 normal=1 ai=0 wave=0
+16:32:03.765 [I] [GMS] 3/07 DESTROY_ROOM ch=4 room=0 removed (was port 12000, 2 users)
+16:32:03.768 [I] [GMS] slot 0 now idle (matchKey=1), notifying host for reclaim
+16:32:03.770 [I] [Bridge] slot 0: launching D:\Works\reverse_cf\open_crossfire_server\cf_hostsrv\bin\Debug\ServerAppHost.exe port=12000 mgrHwnd=0xD02A6
+16:32:03.773 [E] [Bridge] slot 0: launch failed: 系统找不到指定的文件。
+16:32:03.776 [E] [Bridge] slot 0: cannot forward dwData=100, no bridge hwnd
+16:32:03.778 [W] [GMS] slot 0 destroy notification failed (bridge unavailable)
+16:32:03.782 [D] [GMS] 3/11 ROOM_COUNT_CHANGED sent: free=200 normal=0 ai=0 wave=0
+16:32:08.110 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:13.121 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:18.137 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:23.150 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:28.162 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:33.162 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:38.168 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:43.165 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:48.169 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:53.164 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:32:58.160 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:03.157 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:08.167 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:13.157 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:18.179 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:23.190 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:28.197 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:33.194 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:38.215 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:43.217 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:48.221 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:53.237 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:33:58.250 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:34:03.259 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:34:08.268 [D] [GMS] 3/0F heartbeat echo (len=0)
+
+====== 2026-12-31 16:34:12 hostsrv start (pid=37996) ======
+16:34:12.660 [I] [Bridge] GSM manager window ready: hwnd=0xF02A6
+16:34:12.674 [I] [INIT] CMainServer running: mode=native ServerAppHost, ports 12000..12004, GMS link 127.0.0.1:14001
+16:34:12.680 [I] [GMS] connected to 127.0.0.1:14001
+16:34:12.683 [I] [GMS] 3/00 CONNECT sent: serverNumber=1 freeRooms=200 setting=200 play(normal=0, ai=0, wave=0)
+16:34:12.687 [I] [GMS] 3/01 connect result: 0
+16:34:12.690 [D] [GMS] 3/11 ROOM_COUNT_CHANGED sent: free=200 normal=0 ai=0 wave=0
+16:34:17.683 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:34:22.698 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:34:27.710 [D] [GMS] 3/0F heartbeat echo (len=0)
