@@ -250,6 +250,28 @@ namespace cf_gamesrv.Packet.Logic.ServerCommons
                 // stays on the combination the client does accept.
                 tData[0x015] = 1; // bCreatedCharacter
 
+                // My nickname at +0xC8 (NUL-terminated, 20-byte slot at +0xC8..+0xDB, just
+                // before the key-config block at +0xDC). CShell's 0x01 handler (0xcd4e0)
+                // calls setter 0x142720 with payload+0xC8, which strcpy()s it into
+                // 0x66e7fa8+0x1d8. That string is the only "my name" used by
+                // 0x1518b0(case 0x18) to locate MY slot entry by comparing it with the
+                // slot record's +0x46 name (112 call sites: menu picker 0x112120,
+                // host-permission helpers 0x10d620, etc). With this area left zero the
+                // client's name is empty -> case 0x18 returns 0 -> 0x112120 bails at
+                // 0x1125ca and the room UI never leaves the default NORMALMENU (ready
+                // button only, no Start button) even though the slot data says bIsBoss.
+                // Copy byte-wise and clamp to 19 bytes so multibyte names can never
+                // spill into the +0xDC block.
+                var tNameBytes = Global.Encoding.GetBytes(cContext.tStatInfo.szCallName ?? string.Empty);
+                var nNameLen = Math.Min(tNameBytes.Length, 19);
+                Array.Copy(tNameBytes, 0, tData, 0xC8, nNameLen);
+                tData[0xC8 + nNameLen] = 0;
+#if DEBUG
+                CServerLog.GetLogger().debug(
+                    "[MMCONNECT] result name@0xC8 = '{0}' ({1} bytes)",
+                    cContext.tStatInfo.szCallName, nNameLen);
+#endif
+
                 // The 1.0 lobby caches this block for the whole session, and the shop reads
                 // GAME_POINT from here and from nowhere else - a frame without it let the client
                 // start a purchase from 0 and end up showing -5000.

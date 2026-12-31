@@ -796,3 +796,49 @@ hostsrv 34164/12000-04。
 gms 31164/14001、hostsrv 21088、gamesrv 28380/10009、loginsrv 9020/13005+13006，
 3/0F 心跳通。**验证锚点**：建房(或入房)后 gamesrv 日志出现
 `[ROOM_BOSSCHANGE] ch=.. room=.. team=.. slot=..`，客户端应出现"开始游戏"按钮（HOSTMENU）。
+
+## 房主无"开始"第二层根因：0x01 MMCONNECT_RESULT 缺 +0xC8 昵称（2026-12-31 16:28）
+
+**验证服务端已最新**：16:20:59 / 16:21:05 两次建房的 gamesrv 日志均有
+`[MM_ROOMENTER] ... name='admin'`、`[BCAST10] second=86 sender=-1 ... sent=1`、
+`[ROOM_BOSSCHANGE] ch=3 room=0 team=0 slot=0`，且 `send 15B cls=01/4F/00` 已发出。
+→ 不是没重启，4F 确实发了；客户端仍只有准备。
+
+**CShell 反汇编补链（RVA，基址 0x060E0000）**：
+- `0x112120`（菜单组刷新）开头：
+  - `out1 = 0x1518b0(0x66e7fa8, 0x18, &out1)`（按名找我的槽条目，先组2 0x4130 再组1 0xf90）
+  - `out2 = 0x1518b0(0x66e7fa8, 0x00, &out2)` → `out2 = 0x66e7fa8 + 0xa88`（4 字节状态）
+  - `if (out1==0 || out2==0 || [0x11d90()->+0xc]==0) → 0x1125ca` 直接 `0x10ea30` 返回（**不切任何菜单**）
+  - `0x1aada0(0x66d0bba, out1, out2, ebp+8)`：控件 0x65db690 enable 逻辑
+    （`dword[out1]==2` 或 `byte[out2+1]!=0` 则不同处理）
+  - `cmp byte [out2+1], 0`：
+    - !=0 → `0x3a9720(HOSTMENU 0x65f2904,1,1,1)` + 隐藏 NORMALMENU/NANIPMENU；再 `call 0x20fdc0`
+      分两路设一批 0x314=1(enable)/0x2dc=3 的控件（含 0x65f2330、0x65f231c 等），
+      最后 `call 0x10d620(ebp, byte[out2])`
+    - ==0 → `0x11254f`：`0x1518b0(...,0x2f,&out)`；out==0 显示 NANIPMENU(0x65f1f54) 隐藏 HOSTMENU；
+      out!=0 显示 NANIPMENU 隐藏 NORMALMENU+HOSTMENU。**该分支永远不显示 HOSTMENU**。
+- `0x1518b0 case 0x18`（0x151cd9）：拿 `this+0x1d8`（C 字符串，本机名）分别与
+  `this+0x4130+0x46+i*0x634`、`this+0xf90+0x46+i*0x634` 的槽名 strcmp，命中返回槽条目指针，否则 out=0。
+- `this+0x1d8` 唯一写入点：`0x142720(ecx=0x66e7fa8, src)`，strcpy 到 `+0x1d8`；
+  唯一调用点 `0xcd5f5`，位于 **0xcd4e0（0x01 MMCONNECT_RESULT 的 handler，读 0xD54 字节）**
+  case 0（eResult=0）里，`src = 载荷+0xC8`（`[esp+0xec]`，载荷基 `S+0x10`，0xec-0x10=0xDC? 见下）。
+  精确相邻锚点：同一 case 里 `0x142ce0(载荷+0x376)`（拷 C 串到 this+0x808）、
+  `0x142ef0(载荷+0xDC)`（键位表 → this+0x7b8..0x802）、`0x142d70(载荷+0xDC)` 读 src+0x295..0x298
+  → 写入 `0x66e7fa8+0xa88..0xa8b`（`this+0xa88` 的 4 状态字节）。
+  → **载荷 +0xC8 = 本机昵称（NUL 结尾，20 字节区 0xC8..0xDB，0xDC 起为键位块）；
+    +0xDC 子结构的 +0x295..0x298（载荷 +0x371..0x374）= 4 状态字节（+0xa89 即 0x112120 的房主判据）**。
+- 服务端 `SendMMConnectResult` 原只写 0x000..0x058 与 0x440+ 频道表，**+0xC8 恒 0**：
+  客户端 `0x66e7fa8+0x1d8` 为空 → case 0x18 永远找不到我的槽（out1=0）→
+  `0x112120` 一到 `0x1125ca` 就早退 → 菜单永远停在默认 NORMALMENU（只有 ButtonNormalready）。
+  列表星号不走 0x1518b0(0x18)，直接渲染槽数据，所以星号正常。切队 3e526f1 后正常同因。
+- 0x66e7fa8+0xa88..0xa8b 另外还有写者 `0x142db0(idx,val)`（idx 0..3），
+  调用者 0xedb80/0xedc90（从 0x20 号 UI 对象的 +0x1734c 数组元素 +0x608 取 8 个 byte），
+  由 0xf1f20 等 UI 刷新函数调用——这条链也是"UI 状态 → 全局"的方向，不解决 0x1d8 为空的问题。
+
+**修复（本轮）**：`cf_gamesrv/Packet/Logic/ServerCommons/MMCONNECT.cs` 的 `SendMMConnectResult`
+成功分支：把 `cContext.tStatInfo.szCallName` 写到 `tData+0xC8`（按字节截 19 + NUL 结尾，
+不溢出 +0xDC 键位块），并加 `[MMCONNECT] result name@0xC8 = '...'` DEBUG 日志。
+编译 OK(642)，重启 gamesrv（PID 10660, :10009，16:28:11 起，16:28:20 Listen）。
+**验证锚点**：登录游戏服日志出现 `[MMCONNECT] result name@0xC8 = 'admin' (5 bytes)`；
+建房后应出现 HOSTMENU 的 ButtonStart。若仍只有"准备"，下一嫌疑是 +0x372（0xa89）——
+它只在 MMCONNECT 时从 +0x372 取 0，需确认由 0x142db0 路径写入 1（或补发 0x01 +0x372=1）。
