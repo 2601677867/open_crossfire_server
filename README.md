@@ -17,16 +17,6 @@
 
 [![Stargazers][stars-shield]][stars-url] [![Issues][issues-shield]][issues-url] [![project_license][license-shield]][license-url]
 
-## 中文简介
-
-本项目是基于 IPGra 服务器源码改造的 **CrossFire 1.0 服务端**：用 C# 重写了 1.0 客户端的登录、选服、
-大厅/房间、对局管理协议，并通过自研的 `ServerAppHost` 主机进程重新加载原版 `server.dll` 引擎来跑实际对局。
-目前**不再需要 SQL Server**（`MockDatabase=YES`，无数据库即可跑通登录/建房/开局），四端（gms / hostsrv /
-gamesrv / loginsrv）+ ServerAppHost 均可在 Windows 上调试运行。仓库**不包含**任何游戏客户端、原版引擎
-二进制或游戏资源，请自行按合法途径准备（见下方 Prerequisites 与 Legal Notice）。
-
-当前进度与下一步见 [Status & Roadmap](#status--roadmap) 及开发日志 `ServerAppHost_进度暂存.md`。
-
 ## About This Project
 
 The leaked CrossFire 1.0 server files are binaries plus a database: they are hard to extend, are tied
@@ -195,17 +185,6 @@ Working today (Debug build, 1.0 client):
 - [ ] Linux / Wine portability (evaluation only — no port exists).
 
 See [open issues](https://github.com/2601677867/open_crossfire_server/issues) for the full list.
-
-### Linux / Wine portability (evaluation)
-
-Difficulty: **medium-high (3.5 / 5)**. The four C# services are pure managed code and could be
-moved to .NET 8 (≈53 P/Invoke sites total, mostly replaceable; `cf_hostsrv`'s HWND/`WM_COPYDATA`
-bridge would have to become a socket bridge if it leaves Windows). The hard blocker is the native
-`server.dll` engine (x86, imports only `WINMM/KERNEL32/USER32/ole32/MSVCP80/MSVCR80/WS2_32`, no
-Direct3D): it cannot run natively on Linux and needs 32-bit Wine or a Windows sidecar. Most
-practical route: `cf_gms`/`cf_gamesrv`/`cf_loginsrv` on .NET 8 Linux, and
-`cf_hostsrv + ServerAppHost + server.dll` kept together under Wine/Windows. No Linux support is
-implemented in this repository.
 
 <!-- CONTRIBUTING -->
 ## Contributing
