@@ -610,6 +610,10 @@ namespace cf_gamesrv.NetworkHandler
             SendChangeChannelUserList(CHANNELUSER.CHANNELUSER_REMOVE, cContext);
             SendChangeChannelRoomList(CHANNELROOM.CHANNELROOM_CHANGE, cContext.nClientKey, -1, -1, -1);
             SendChangeUserList(CHANGEUSERLIST.CHANGEUSERLIST_ADD, cContext.nClientKey);
+            // 1.0: ROOM_BOSSCHANGE (79) is the frame that makes the local client swap
+            // NORMALMENU for HOSTMENU (and enable ButtonStart) once the joiner's slot
+            // is in place; see SendRoomBossChange10 for the byte layout.
+            SendRoomBossChange10(nChannelID, nRoomID);
 
             CBuddyUtil.OnLocalUserLocationChanged(cContext);
 
@@ -881,6 +885,11 @@ namespace cf_gamesrv.NetworkHandler
                 PackRoomEnter10(tEnterData, cRoomInfo, nRoomID);
                 SendRoom10EnterResult(cContext, tEnterData);
                 SendChangeUserList(CHANGEUSERLIST.CHANGEUSERLIST_ADD, cContext.nClientKey);
+                // 1.0: the creator never sends MM_ROOMENTER, so the only frame that
+                // flips its room UI to HOSTMENU is ROOM_BOSSCHANGE (79) carrying its
+                // own team/slot. Without it the host keeps the normal menu (ready
+                // button only) even though the slot's bIsBoss byte is already 1.
+                SendRoomBossChange10(nChannelID, nRoomID);
 
                 CBuddyUtil.OnLocalUserLocationChanged(cContext);
                 return;

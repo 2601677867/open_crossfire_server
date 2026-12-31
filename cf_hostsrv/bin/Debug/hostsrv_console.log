@@ -1,0 +1,16 @@
+
+====== 2026-12-31 16:09:35 hostsrv start (pid=21088) ======
+16:09:36.006 [I] [Bridge] GSM manager window ready: hwnd=0x13011A
+16:09:36.036 [I] [INIT] CMainServer running: mode=native ServerAppHost, ports 12000..12004, GMS link 127.0.0.1:14001
+16:09:36.042 [I] [GMS] connected to 127.0.0.1:14001
+16:09:36.050 [I] [GMS] 3/00 CONNECT sent: serverNumber=1 freeRooms=200 setting=200 play(normal=0, ai=0, wave=0)
+16:09:36.064 [I] [GMS] 3/01 connect result: 0
+16:09:36.070 [D] [GMS] 3/11 ROOM_COUNT_CHANGED sent: free=200 normal=0 ai=0 wave=0
+16:09:41.041 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:09:46.044 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:09:51.056 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:09:56.049 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:10:01.071 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:10:06.084 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:10:11.085 [D] [GMS] 3/0F heartbeat echo (len=0)
+16:10:16.079 [D] [GMS] 3/0F heartbeat echo (len=0)

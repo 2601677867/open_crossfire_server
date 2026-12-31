@@ -732,3 +732,67 @@ hostsrv 34164/12000-04。
 - 建房后客户端：房主(自己)应有"开始游戏"按钮，BOT 显示在对面队且名字正确；
 - 切阵营应移动自己而不是 bot；
 - 之后开局验证上轮 recovered host clientKey 修复（进世界）。
+
+
+## 房主只有"准备"没有"开始"定案：缺 PROTOCOL_ROOM_BOSSCHANGE(79)（2026-12-31 16:10）
+
+**用户实测**：切队已正常（3e526f1 之后），但建房后房主仍只有"准备"按钮，列表里有房主星号。
+
+**入口（crossfire.exe → CShell）**：crossfire.exe 只有引擎/加载器，CF 业务全在 CShell。
+`_gms10test/CShell_runtime_dump.bin` 是 22.6MB 完整内存映像，真实加载基址 **0x060E0000**
+（文件内偏移==RVA；运行时 VA = 0x60E0000+RVA）。`_re/dis_shell.py <rva_start> <rva_end>`
+输出 RVA。
+
+**关键反汇编链（RVA）**：
+- `0x1518b0(ecx=0x66e7fa8, idx, &out)` 数据表访问器（stdcall ret 8，跳转表 VA 0x6232158）：
+  - case 0x16 → `this+0xf90`（8 槽 ×0x634，组1）；case 0x17 → `this+0x4130`（组2）；
+  - case 0x16/0x17 会顺带把每个槽条目 `[entry+0]` = (entry+0x3e 名字非空)。
+  - **case 0x18 → 按 `this+0x1d8`（本机玩家名）在组2/组1 两张槽表里比 `entry+0x46` 名字，
+    返回本机槽条目指针**（先组2 后组1，找不到 out=0）。
+- `0x112120` 菜单组切换：取 `0x1518b0(0x18)` 得 myEntry；`cmp byte [myEntry+1], 0`：
+  - 非 0 → `0x3a9720("HOSTMENU",1,1,1)` + 隐藏 `NORMALMENU`(0x65f28f8)；→ 房主菜单（含 ButtonStart）。
+  - ==0 → `0x11254f` 走 NORMALMENU（只有 ButtonNormalready）。
+  - 所以 **"是否房主"看的是 myEntry+0x01（解包后=bIsBoss，见下）**。
+- `0x145980(ecx=0x66e7fa8, ptr, type, startIdx)` 解析 1.0 槽记录到槽表（ret 8，type 0x16→组1/0xf90，
+  0x17→组2/0x4130；startIdx=-1 全 8 槽，>=0 单槽）：
+  - 源槽字段映射（源基址 = 帧槽起点）：`+0x02→entry+0x00`、**`+0x00→entry+0x01`**、`+0x01→entry+0x02`、
+    `+0x06→entry+0x06`、`+0x07→entry+0x07`、`+0x04 word→entry+0x03`、`+0x08→+0x0f`、`+0x0c→+0x13`、
+    `+0x10→+0x17`、`+0x14→+0x1b`、`+0x20→+0x1f`、`+0x24→+0x24`(clan)、`+0x46→+0x46`(名字)、
+    `+0x54→+0x167`、`+0x58→+0x16b`、`+0x5c/+0x60→+0x617/+0x61b`(badge)、`+0x65→+0x623`、
+    `+0x68→+0x627`、`+0x6c→+0x183`、`+0x70→+0x187`(0x80 字节外观块)。
+  - 即 **C# PackSlotInfo10 的 +0x00 bIsBoss → CShell 槽条目 +0x01**；+0x01 bIsBots→条目+0x02；
+    +0x02 bIsObserver→条目+0x00。布局正确。
+- 0xFE4 处理（消息 0x4A，分支 0xd2245）：`0x16ad20` 灌 0xFBC 数据；`0x145980` 用
+  ptr=record+0x7A0（type 0x16→组1）与 ptr=record+0x20（type 0x17→组2）——record=帧体+4，
+  即 wire +0x7A4=TEAM_B(GlobalRisk) ↔ 组1，wire +0x24=TEAM_A(BlackList) ↔ 组2。与 C# 常量吻合。
+- 0x56 CHANGE_USERLIST（分支 `0xc8a00`）：`[esp+0x24]`=帧+0(动作)：
+  - 动作 0(ADD) → `0xc8d5c`：`word[帧+0x18]`=slot+4 队伍，team==0→0x17(组2/BlackList) 否则 0x16；
+    `0x145980(ptr=帧+0x14(槽基址), type, slotIdx=word[帧+0x12])`；然后 `0xc6d30(4,...)` 通知。
+    **ADD 分支不调 0x112120，不重算菜单组！**
+  - 动作 1(REMOVE) → 0xc8abb：按 帧+0x5A(离场名) 找条目、若曾是房主(`[+1]!=0`) 则把
+    帧+0x04(新 boss 名) 匹配的条目 `[+1]=1,[+6]=0`，若命中本机(`[esp+0x20]`) 才 `call 0x112120`。
+- **`0x1125e0(ecx=ui, team, slot)`（唯一调用点 0xd4256）**：先清两组 8 槽 `[+1]=0`，再按
+  team==1 → 组1(p16) / 否则组2(p17) 的 `slot` 条目写 `[+1]=1,[+6]=0`，然后 **`call 0x112120`**。
+- `0xd421e`（MM 消息 **0x4F=79** 分支，经字节索引表 0xd9ea4 → 跳转表 0xd9d38 序号 0x22）：
+  读载荷 → `movsx edx, byte [buf+0]`(team) 、`mov ecx, dword [buf+4]`(slot) → `0x1125e0`。
+  → **载荷布局：8 字节 = { byte team @0x00; 3 pad; int32 slot @0x04 }**（C# 现成
+  `PROTO_ROOM_BOSSCHANGE` 是 Pack=1 仅 5 字节（int@+1），**不能直接 Marshal**，必须手打包）。
+- C# `PROTOCOL_ROOM_BOSSCHANGE = 79`。`SendRoomBossChange` 原先只在 离房/开局/结算 调用；
+  **建房(OnMMRoomCreate) 与 入房(OnMMRoomEnter) 从不发送** → 房主客户端永远收不到 0x4F →
+  `0x1125e0`/`0x112120` 永不触发 → 停在默认 NORMALMENU（只有"准备"）。
+  列表星号由行渲染直接读槽数据/房间列表块，所以星号仍在，与菜单组判定不同源。
+
+**修复（仅 gamesrv 两文件）**：
+- `BaseGameNetworkHandler_ChannelRoom.cs`：新增 `SendRoomBossChange10(short ch, short room)`：
+  `g_pChannelMgmt.GetBossIndex` 取 (team,slot)，手打 8 字节帧（team@0，slot dword@4），
+  `BCastRoomLobbySend10(PROTOCOL_MATCHMAKING, PROTOCOL_ROOM_BOSSCHANGE, 0, -1, ch, room, tData)`，
+  DEBUG 打 `[ROOM_BOSSCHANGE] ch=.. room=.. team=.. slot=..`；找不到 boss 打 `[ROOM_BOSSCHANGE] no boss`。
+- `GameNetworkHandler_Room.cs`：在 OnMMRoomEnter 与 OnMMRoomCreate 的
+  `SendChangeUserList(CHANGEUSERLIST_ADD)` 之后各加一行 `SendRoomBossChange10(nChannelID, nRoomID);`
+  （顺序：0xFE4 建 UI → 0x56 ADD 写槽 → 0x4F 置 boss + 切换 HOSTMENU）。
+- 未动切队相关代码（SendChangeTeamIndex10 / SendChangeUserList / BroadcastChangeReady 保持 3e526f1）。
+
+**部署**：build_gamesrv.py OK(642 sources)；四端均由 AI 后台拉起：
+gms 31164/14001、hostsrv 21088、gamesrv 28380/10009、loginsrv 9020/13005+13006，
+3/0F 心跳通。**验证锚点**：建房(或入房)后 gamesrv 日志出现
+`[ROOM_BOSSCHANGE] ch=.. room=.. team=.. slot=..`，客户端应出现"开始游戏"按钮（HOSTMENU）。

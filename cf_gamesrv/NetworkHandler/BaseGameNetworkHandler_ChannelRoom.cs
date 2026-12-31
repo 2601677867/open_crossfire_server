@@ -211,6 +211,41 @@ namespace cf_gamesrv.NetworkHandler
                 nBCastClientKey, nChannelID, nRoomID, tData);
         }
 
+        // 1.0 PROTOCOL_ROOM_BOSSCHANGE (79) is what actually switches the room UI to
+        // the host menu. CShell 0x0d421e reads a byte team index at +0x00 and a dword
+        // slot index at +0x04 (8-byte frame: 3 padding bytes after the team byte; the
+        // 3.0 PROTO_ROOM_BOSSCHANGE is Pack=1 and only 5 bytes, so hand-pack it), then
+        // calls 0x1125e0(team, slot) which sets that slot's boss byte at entry+0x01 in
+        // the matching team table and calls 0x112120 to re-evaluate the menu group
+        // (HOSTMENU + ButtonStart when the boss entry is the local player's slot).
+        // Neither the 0xFE4 room-enter packet nor CHANGE_USERLIST_ADD triggers that
+        // re-evaluation, so a host that never receives this frame stays on NORMALMENU
+        // (ready button only) even though its slot already carries bIsBoss = 1.
+        private const int MM_ROOM_BOSSCHANGE_SIZE_10 = 8;
+
+        protected static bool SendRoomBossChange10(short nChannelID, short nRoomID)
+        {
+            byte nTeamIndex = 0;
+            var nBossIndex = -1;
+            if (g_pChannelMgmt.GetBossIndex(nChannelID, nRoomID, ref nTeamIndex, ref nBossIndex) < 0 ||
+                nBossIndex < 0)
+            {
+                CServerLog.GetLogger().info(
+                    "[ROOM_BOSSCHANGE] no boss, ch={0}, room={1}", nChannelID, nRoomID);
+                return false;
+            }
+
+            var tData = new byte[MM_ROOM_BOSSCHANGE_SIZE_10];
+            tData[0x00] = nTeamIndex;
+            WriteRoom10Int32(tData, 0x04, nBossIndex);
+
+            CServerLog.GetLogger().info(
+                "[ROOM_BOSSCHANGE] ch={0} room={1} team={2} slot={3}", nChannelID, nRoomID, nTeamIndex, nBossIndex);
+
+            return BCastRoomLobbySend10(PROTOCOL_MATCHMAKING, PROTOCOL_ROOM_BOSSCHANGE, 0,
+                -1, nChannelID, nRoomID, tData);
+        }
+
         public static void SendChangeBotsData(
             CHANGEBOTSDATA eBotsData, short nTeamIndex, short nSlotIndex,
             CMMUserContext cContext)
