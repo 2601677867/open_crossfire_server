@@ -874,3 +874,62 @@ CFServerFull 那份还在，故只需把 exe 放进 hostsrv 运行目录。
 `[INIT] mode=native ServerAppHost`、3/01 connect result=0、3/0F 心跳正常，其余三端未动。
 **验证锚点**：点开始后 hostsrv 日志应出现 `[Bridge] slot 0: launch ... ServerAppHost.exe port=12000`
 后紧跟 `bridge hwnd=... ready` / `[Engine] ...`，gms 3/05 应为 status=0。
+
+## 引擎依赖迁入 bin/Debug（方案 B，2026-12-31 16:40，已验证到加载界面）
+
+**背景**：16:35:41 那次开局引擎自己起来了（`CreateServer rc=0`、`Host(12000) 返回 1`、
+`engine ready (0x13)`、`GsmBridge hwnd=0x51143C`），但 `ServerAppHost` 的
+`FindDefaultDllDir()` 选中了旧目录 `CFServerFull/cf_hostsrv`（那里才有 server.dll），
+`GsmBridge.HwndFilePath()` 把 `gsm_bridge_hwnd_12000.txt` 写在那里，hostsrv 却在
+`bin/Debug` 等 → 30 秒 `bridge hwnd file never appeared` → 同步等待还拖死了 5 秒心跳
+（16:35:57 `heartbeat timeout, dropping link`）→ 客户端卡"正在进入游戏"直到超时。
+
+**实施**：停 hostsrv(37996)+残留 ServerAppHost(51572)，删旧 hwnd 文件；把
+`CFServerFull/cf_hostsrv` 的 `*.dll *.fnt Microsoft.VC80.*.manifest GameOption.ini ServiceInfo.ini
+Setting.ini hoststat.ini bf000.lta` 与整个 `rez/`（4.0GB，112 个 .rez）复制到
+`cf_hostsrv/bin/Debug/`（**未覆盖**原有 `ServerInfo.ini`、`Commons.dll`）。
+重启 hostsrv（PID 29092，16:40:03）。**用户实测：已能进入加载界面**（不再卡"正在进入游戏"）。
+
+**遗留待办（清工作区前必做）**：`git status` 现有 43 项未跟踪/修改（上面的 dll/ini + `rez/`）。
+提交前务必把 `cf_hostsrv/bin/Debug/rez/` 与这批引擎二进制加进 `.gitignore`（或排除），
+**绝不能把 4GB rez 推上 GitHub**。这批文件目前未 commit。
+
+## 下一问题：进加载界面后报"和主机的连接延迟了"（2026-12-31 16:45，已定因，**未修**）
+
+**现象**：能进加载界面 → 约 14 秒后提示"和主机的连接延迟了" → 自动回大厅（gamesrv 16:41:03
+`recv 01/40 ROOMLEAVE admin2` → 3/07 销房）。
+
+**已走过的链路（都正常）**：3/04 GAMESTART → 3/05 status=0 → 引擎 CreateServer/Host/rez 112/
+DoStartWorld/CreateGame 全 OK → 房间块 `SetRoomInfo MaxUserNum : 16`。
+
+**断点：房主身份恢复全空**（14:08 为"连接延迟"加的修复，数据源恒空）：
+- `GameMgmtNetworkHandler.cs:66` 调 `ProcessStartHostResult(..., -1)`（1.0 的 3/05 不带房主 key）。
+- `BaseGameNetworkHandler_Host.cs:475-497` 恢复依赖 `cRoomInfo.sHostTeam/sHostIndex` 与 `bHosted`：
+  - `sHostTeam/sHostIndex`：只在 `RoomMgmt.cs:49-50`、`RoomInfo.cs:95-96` 初始化，**之后无任何写入** → 恒 -1。
+  - `bHosted`：`SLOTINFO` 构造 false、`RoomMgmt.cs:84/92` 清房 false，`InitHost` 不置 true，**无写入处** → 恒 false。
+- 结果：`[MGMT_STARTING_GAME_RESULT] recovered host clientKey=-1 (team=-1, slot=-1)`；
+  `[GAMESERVER_INFO] hostKey=-1 ctxNull=True hostTeam=-1 hostIdx=-1 startMembers=1`；
+  `[PROTOCOL_START_HOST_RESULT] Host CallName is null!!`。
+- 后果：房主的 1.0 `2/09`（0x368 用户记录，含 gsmIP/gsmKey/ch/room + 0x35C 玩家记录）没发出 →
+  hostsrv 侧该局**没有任何 `dwData=12` 用户块**（只有 dwData=5 房间块）→ 引擎从没注册这个玩家 →
+  客户端收到 0x44 GAMESERVER_INFO(139B) 去连引擎，引擎"查无此人" → 超时报延迟。
+  gamesrv trace 印证：`send 139B cls=01/44/00` 后没有 `0x4D JOIN_GAME`，直接 `recv 01/40`。
+- **第二道坎**：就算 key 恢复，`ProcessStartHostResult` 发记录循环条件是
+  `nClientKey>=0 && !bStartMember && bReady`，而房主在开局被 `IsAllReady` 置了
+  `bStartMember=true`（startMembers=1）→ `!bStartMember` 不成立，房主仍进不了 `SendGameJoin10`。
+  且 `PROTO_GAMESERVER_INFO` 的 `sHostTeam/sHostIndex` 也取自 `GetHostTeam/GetHostIndex`（-1）。
+
+### 用户选定方案 1（**下次继续做，现在不改**）
+
+1. **补齐房主身份数据**：建房/`InitHost` 时把房主写入房间——设 `sHostTeam`/`sHostIndex`（与槽位一致）
+   并 `bHosted=true`；换房主（ROOM_BOSSCHANGE）、切队/换槽、离房时同步更新（保持 3e526f1 切队逻辑不动）。
+2. **开局给房主单独补发 1.0 2/09**：`ProcessStartHostResult` 成功分支里，不依赖
+   `!bStartMember && bReady` 条件，给房主单独走一次 `SendGameJoin10`（填房主槽 user info、
+   gsmIP/gsmKey、ch/room）；同时核对 `dwGameServerManagerKeyIP/nGameServerManagerKey` 已被 2/03 写入且非 0。
+3. **验收锚点**：gamesrv 日志 `recovered host clientKey=<≥0>`、`hostTeam/hostIdx` 为 0/0 而非 -1、
+   `[PROTOCOL_START_HOST_RESULT]` 不再空名、trace 出现 `send ... cls=01/2/09` 类用户记录包、
+   客户端随后发出 `0x4D JOIN_GAME`；hostsrv 日志出现 `WM_COPYDATA dwData=12` 用户块进引擎。
+4. **改完节奏**：只编译+重启+等用户验证，**验证通过才 commit/push**（走 127.0.0.1:7897 代理）。
+
+**其它已知未修**（后续排队）：进频道"目标数组的长度不足"；`OnUpdateSackReq:252 PROTOCOL_ASSERT`；
+`MapRoomEnterResult10` 映射核对；引擎 `SetRoomInfo : 0` 名字空。

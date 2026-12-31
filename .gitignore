@@ -6,3 +6,19 @@
 # older projects already track their bin/obj output in this repository.
 cf_gamesrv/obj/
 __pycache__/
+
+# Native game-host runtime staged into hostsrv bin/Debug (copied from the legacy
+# CFServerFull/cf_hostsrv): engine dlls, ini, fonts, manifests and the ~4 GB rez
+# tree. Never push these; only the tracked hostsrv build outputs belong here.
+cf_hostsrv/bin/Debug/rez/
+cf_hostsrv/bin/Debug/*.dll
+cf_hostsrv/bin/Debug/*.fnt
+cf_hostsrv/bin/Debug/*.manifest
+cf_hostsrv/bin/Debug/*.lta
+cf_hostsrv/bin/Debug/GameOption.ini
+cf_hostsrv/bin/Debug/ServiceInfo.ini
+cf_hostsrv/bin/Debug/Setting.ini
+cf_hostsrv/bin/Debug/hoststat.ini
+cf_hostsrv/bin/Debug/gsm_bridge_hwnd_*.txt
+cf_hostsrv/bin/Debug/host_engine.log
+cf_hostsrv/bin/Debug/hostsrv_console.log
