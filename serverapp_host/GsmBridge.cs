@@ -198,6 +198,42 @@ namespace ServerAppHost
         [DllImport("kernel32.dll", CharSet = CharSet.Ansi)]
         private static extern IntPtr GetModuleHandleA(string name);
 
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool VirtualProtect(IntPtr lpAddress, UIntPtr dwSize, uint flNewProtect, out uint lpflOldProtect);
+
+        /// <summary>在 server.dll 的指定 RVA 处写入字节（自动改页权限并在完成后恢复）。</summary>
+        private static bool PatchServerBytes(long rva, byte[] patch, string tag)
+        {
+            long addr = s_serverBase + rva;
+            uint oldProt;
+            if (!VirtualProtect(new IntPtr(addr), (UIntPtr) patch.Length, 0x40, out oldProt))
+            {
+                EngineBridge.Log(string.Format("[PATCH] {0} VirtualProtect 失败 err={1}", tag, Marshal.GetLastWin32Error()));
+                return false;
+            }
+            Marshal.Copy(patch, 0, new IntPtr(addr), patch.Length);
+            uint tmp;
+            VirtualProtect(new IntPtr(addr), (UIntPtr) patch.Length, oldProt, out tmp);
+            EngineBridge.Log(string.Format("[PATCH] {0} @server+0x{1:X} 已写入 {2}", tag, rva, BitConverter.ToString(patch)));
+            return true;
+        }
+
+        /// <summary>
+        /// 放宽 CUDPDriver type2 握手会话密钥校验（1.0 客户端 JoinSession 发送自己的 16 字节
+        /// 会话密钥，而引擎 driver+0x158 构造时清零且 SetSessionKey 无调用者，只接受全 0 key）。
+        /// 0x1005031c 0F 85 8F000000(jne) -> E9 90000000 90 (jmp)；
+        /// 0x1005055a 75 63(jne) -> EB 63 (jmp)。
+        /// </summary>
+        private static void PatchUdpSessionKeyCheck()
+        {
+            try
+            {
+                PatchServerBytes(0x5031C, new byte[] { 0xE9, 0x90, 0x00, 0x00, 0x00, 0x90 }, "UDP type2 key check A");
+                PatchServerBytes(0x5055A, new byte[] { 0xEB, 0x63 }, "UDP type2 key check B");
+            }
+            catch (Exception ex) { EngineBridge.Log("[PATCH] sessionKey 校验放宽失败: " + ex.Message); }
+        }
+
         // ---- 向量化异常处理（取证 AV 的精确地址） ----
         [StructLayout(LayoutKind.Sequential)]
         private struct EXCEPTION_POINTERS { public IntPtr ExceptionRecord; public IntPtr ContextRecord; }
@@ -516,6 +552,22 @@ namespace ServerAppHost
                 EngineBridge.Log(string.Format("[VEH] 已安装: server.dll=0x{0:X}, Object.dll=0x{1:X}", s_serverBase, s_objectBase));
             }
             catch (Exception ex) { EngineBridge.Log("[VEH] 安装失败: " + ex.Message); }
+
+            // CUDPDriver 调试级别 [server.dll+0xDC2E0]（0=关 1=常规 2=详细）。
+            // 打开后引擎会把 UDP 层日志写进 [Engine] 通道：
+            //   "UDP: Received conn request from a.b.c.d:port, sending response"（收到客户端 type2 握手）
+            //   "UDP: Dropping packet ..." / "Resent frame ..."（已连接帧收发）
+            // 真实客户端卡"和主机的连接延迟了"时，凭此判断是没发包、握手被拒还是连上后超时。
+            try
+            {
+                Marshal.WriteInt32(new IntPtr(s_serverBase + 0xDC2E0), 1);
+                EngineBridge.Log("[GsmBridge] UDP 日志级别 [server+0xDC2E0] = 1 已开启");
+            }
+            catch (Exception ex) { EngineBridge.Log("[GsmBridge] 开启 UDP 日志失败: " + ex.Message); }
+
+            // 真实 1.0 客户端 JoinSession 带的 16 字节会话密钥与服务端 driver+0x158（恒 0）不一致时，
+            // 引擎会回 type3 accepted=0 静默拒绝，客户端重试到超时（"和主机的连接延迟了"）。放宽这个比较。
+            PatchUdpSessionKeyCheck();
 
             EngineBridge.Log("[GsmBridge] Start: 解析 writer/sender API...");
             try
@@ -877,9 +929,10 @@ namespace ServerAppHost
                                             "[GsmBridge] DoStartWorld 前: [core+0x64C]={0}, 关卡计数={1}", idx0, lv0));
                                     }
                                     catch { }
-                                    // flag: 0=HOST, 1=HOSTTCP(ipgra 权威值), 2=CLIENT, 3=CLIENTTCP, 4=NORMAL
-                                    // 之前误传 3(CLIENTTCP) 导致世界加载走客户端路径、[core+0x64C] 与游戏类型槽错位。
-                                    int wrc = s_fnDoStartWorld(pMgr, found, new IntPtr(1), IntPtr.Zero);
+                                    // flag 是 DoStartWorld(server.dll 0x10047246) 的位掩码(非 SDK STARTGAME 枚举):
+                                    //   bit0(1)=加载世界  bit1(2)=运行世界(调 DoRunWorld 0x10044e8d 清 [core+0x190])  bit2(4)=重载比较
+                                    // 官方 StartWorld stub(0x1003D880) 与 0x1003d8c5 都传 3; 之前传 1 只加载不运行 -> [core+0x190] 恒为 1 -> Update 每帧直接 return。
+                                    int wrc = s_fnDoStartWorld(pMgr, found, new IntPtr(3), IntPtr.Zero);
                                     EngineBridge.Log("[GsmBridge] DoStartWorld(\"" + found + "\") rc=" + wrc +
                                         (wrc == 0 ? " (LT_OK)" : ""));
                                     if (wrc == 0)

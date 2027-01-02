@@ -2758,9 +2758,39 @@ namespace Network.Protocol
 
 			[MarshalAs(UnmanagedType.ByValArray, SizeConst = 96)]
 			public byte[] aDummy;
-			
+
 			[MarshalAs(UnmanagedType.ByValTStr, SizeConst = MAX_GAME_SERIAL + 1)]
 			public string szGameLogSerial;
+		}
+
+		// 1.0 client (crossfire.exe GAMESERVER_INFO handler 0x5a5de0 -> parser 0x59d9b0)
+		// reads the endpoint as an ASCII "IP:PORT" string: strchr(':') for the port and
+		// inet_addr/gethostbyname for the host. The 3.0 binary layout above makes the
+		// 1.0 client call gethostbyname on binary garbage, fail, and never send its UDP
+		// join -> "connection to host delayed". This raw-body struct lets the host
+		// handler emit the 1.0 layout selected by GSINFO_LAYOUT.
+		[StructLayout(LayoutKind.Sequential, Pack = 1)]
+		public struct PROTO_GAMESERVER_INFO_10
+		{
+			[MarshalAs(UnmanagedType.ByValArray, SizeConst = 132)]
+			public byte[] aBody;
+		}
+
+		// 1.0 authoritative layout recovered from the original cf_cgamesrv.exe
+		// ProcessStartHostResult (0x451190): the success branch builds a 0x14-byte body
+		// { u32 [pResult+0]; u32 [pResult+4]; u16 mapType; u16 hostTeam; u16 hostIndex;
+		//   6 x zero } and broadcasts it with first=1 second=0x44 third=0 size=0x14.
+		[StructLayout(LayoutKind.Sequential, Pack = 1)]
+		public struct PROTO_GAMESERVER_INFO_10BIN
+		{
+			public uint nAddr0;
+			public uint nAddr1;
+			public ushort sMapType;
+			public ushort sHostTeam;
+			public ushort sHostIndex;
+
+			[MarshalAs(UnmanagedType.ByValArray, SizeConst = 6)]
+			public byte[] aTail;
 		}
 
 		[StructLayout(LayoutKind.Sequential, Pack = 1)]

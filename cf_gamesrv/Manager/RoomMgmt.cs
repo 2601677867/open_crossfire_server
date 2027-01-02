@@ -116,6 +116,7 @@ namespace cf_gamesrv.Manager
             if (cBossContext != null)
                 cBossContext.tStatInfo.nRoomActionTick = NativeUtil.GetTickCount();
             m_aRooms[nRoomID].nnModifyTime = NativeUtil.time64();
+            SyncHostInfo(nRoomID);
 
             return nReturn;
         }
@@ -1839,6 +1840,51 @@ namespace cf_gamesrv.Manager
 
             ptNewSlot = ptPrevSlot;
             ptPrevSlot = new SLOTINFO();
+            SyncHostInfo(nRoomID);
+        }
+
+        // 1.0 GSM flow (ProcessStartHostResult) recovers the host client key from the room's
+        // legacy host fields (sHostTeam/sHostIndex, with bHosted as the slot marker). Those
+        // fields are not maintained by the 3.0 room logic, so keep them in lockstep with
+        // whichever slot actually carries bIsBoss. Called after every mutation that can move
+        // or replace the boss: room create, ElectBoss, ChangeTeam, MoveUserInfoToNewSlot,
+        // LeaveRoom, SetFinishedGame.
+        public void SyncHostInfo(short nRoomID)
+        {
+            if (nRoomID < 0 || nRoomID >= MM_CHANNEL_MAX_ROOM) return;
+
+            var cRoomInfo = m_aRooms[nRoomID];
+            cRoomInfo.sHostTeam = -1;
+            cRoomInfo.sHostIndex = -1;
+
+            for (var i = 0; i < MM_ROOM_TEAM_MAX_USER; i++)
+            {
+                cRoomInfo.m_aBlackListPlayers[i].bHosted = false;
+                cRoomInfo.m_aGlobalRiskPlayers[i].bHosted = false;
+            }
+
+            for (var i = 0; i < MM_ROOM_TEAM_MAX_USER; i++)
+            {
+                if (cRoomInfo.m_aBlackListPlayers[i].nClientKey >= 0 &&
+                    cRoomInfo.m_aBlackListPlayers[i].nClientKey != 10000 &&
+                    cRoomInfo.m_aBlackListPlayers[i].bIsBoss)
+                {
+                    cRoomInfo.sHostTeam = TEAM_INDEX_BLACK_LIST;
+                    cRoomInfo.sHostIndex = (short) i;
+                    cRoomInfo.m_aBlackListPlayers[i].bHosted = true;
+                    return;
+                }
+
+                if (cRoomInfo.m_aGlobalRiskPlayers[i].nClientKey >= 0 &&
+                    cRoomInfo.m_aGlobalRiskPlayers[i].nClientKey != 10000 &&
+                    cRoomInfo.m_aGlobalRiskPlayers[i].bIsBoss)
+                {
+                    cRoomInfo.sHostTeam = TEAM_INDEX_GLOBAL_RISK;
+                    cRoomInfo.sHostIndex = (short) i;
+                    cRoomInfo.m_aGlobalRiskPlayers[i].bHosted = true;
+                    return;
+                }
+            }
         }
 
         public int GetBossIndex(short nRoomID, ref byte iTeamIndex, ref int iBossIndex)
@@ -1987,6 +2033,7 @@ namespace cf_gamesrv.Manager
                 {
                     m_aRooms[nRoomID].m_aBlackListPlayers[i].bIsBoss = true;
                     m_aRooms[nRoomID].m_aBlackListPlayers[i].bReady = false;
+                    SyncHostInfo(nRoomID);
                     return m_aRooms[nRoomID].m_aBlackListPlayers[i].nClientKey;
                 }
                 if (m_aRooms[nRoomID].m_aGlobalRiskPlayers[i].nClientKey >= 0 &&
@@ -1995,6 +2042,7 @@ namespace cf_gamesrv.Manager
                 {
                     m_aRooms[nRoomID].m_aGlobalRiskPlayers[i].bIsBoss = true;
                     m_aRooms[nRoomID].m_aGlobalRiskPlayers[i].bReady = false;
+                    SyncHostInfo(nRoomID);
                     return m_aRooms[nRoomID].m_aGlobalRiskPlayers[i].nClientKey;
                 }
             }
@@ -2007,6 +2055,7 @@ namespace cf_gamesrv.Manager
                 {
                     m_aRooms[nRoomID].m_aBlackListPlayers[i].bIsBoss = true;
                     m_aRooms[nRoomID].m_aBlackListPlayers[i].bReady = false;
+                    SyncHostInfo(nRoomID);
                     return m_aRooms[nRoomID].m_aBlackListPlayers[i].nClientKey;
                 }
                 if (m_aRooms[nRoomID].m_aGlobalRiskPlayers[i].nClientKey >= 0 &&
@@ -2014,6 +2063,7 @@ namespace cf_gamesrv.Manager
                 {
                     m_aRooms[nRoomID].m_aGlobalRiskPlayers[i].bIsBoss = true;
                     m_aRooms[nRoomID].m_aGlobalRiskPlayers[i].bReady = false;
+                    SyncHostInfo(nRoomID);
                     return m_aRooms[nRoomID].m_aGlobalRiskPlayers[i].nClientKey;
                 }
             }
@@ -2123,6 +2173,7 @@ namespace cf_gamesrv.Manager
                 if (cNewBossContext != null)
                     cNewBossContext.tStatInfo.nRoomActionTick = NativeUtil.GetTickCount();
             }
+            SyncHostInfo(nRoomID);
 
             if (cRoomInfo.eRoomStatus == ROOMSTATUS.ROOMSTATUS_PLAYING && bPlay)
             {
@@ -2712,6 +2763,9 @@ namespace cf_gamesrv.Manager
                 }
             }
 
+            if (nNewSlotIndex >= 0)
+                SyncHostInfo(nRoomID);
+
             return nNewSlotIndex;
         }
 
@@ -2723,6 +2777,7 @@ namespace cf_gamesrv.Manager
             m_nCurrentRoom++;
             m_aRooms[nRoomID].dwGameServerManagerKeyIP = 0;
             m_aRooms[nRoomID].nGameServerManagerKey = -1;
+            SyncHostInfo(nRoomID);
 
             if (m_aRooms[nRoomID].eGameRule == ROUNDTYPE.ROUNDTYPE_AIMOD ||
                 m_aRooms[nRoomID].eGameRule == ROUNDTYPE.ROUNDTYPE_AIMOD2 ||
@@ -2942,6 +2997,7 @@ namespace cf_gamesrv.Manager
                 }
             }
 
+            SyncHostInfo(nRoomID);
             return nRoomID;
         }
 

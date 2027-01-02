@@ -376,6 +376,17 @@ namespace cf_gamesrv.Manager
             }
         }
 
+        public void SyncHostInfo(short nChannelID, short nRoomID)
+        {
+            var cChannel = GetChannel(nChannelID);
+            if (cChannel == null) return;
+
+            lock (m_lockObj)
+            {
+                cChannel.GetRoomMgmt().SyncHostInfo(nRoomID);
+            }
+        }
+
         public bool SetRoomGameServerInfo(short nChannelID, short nRoomID, uint gameAddr, uint gamePort)
         {
             var cChannel = GetChannel(nChannelID);

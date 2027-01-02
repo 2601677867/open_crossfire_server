@@ -56,6 +56,16 @@ namespace cf_gamesrv.MgmtNetworkHandler
             }
 
             g_pChannelMgmt.SetRoomGameServerManagerKey(nChannelId, nRoomId, nGsmID, nGsmIP);
+            // The 1.0 start-result path recovers the host from sHostTeam/sHostIndex; refresh
+            // those legacy fields from the live boss slot before ProcessStartHostResult runs.
+            g_pChannelMgmt.SyncHostInfo(nChannelId, nRoomId);
+            var cDbgRoom = g_pChannelMgmt.GetRoomInfo(nChannelId, nRoomId);
+            CServerLog.GetLogger().info(
+                "[GMGMT_START_KEY] ch={0} room={1} gsmKey={2} gsmIP=0x{3:X8} hostTeam={4} hostSlot={5} hostKey={6}",
+                nChannelId, nRoomId, nGsmID, nGsmIP,
+                cDbgRoom == null ? -99 : cDbgRoom.sHostTeam,
+                cDbgRoom == null ? -99 : cDbgRoom.sHostIndex,
+                g_pChannelMgmt.GetHostKey(nChannelId, nRoomId));
 
             var tStartHostResult = new PROTO_START_HOST_RESULT
             {

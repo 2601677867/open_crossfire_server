@@ -476,6 +476,10 @@ namespace cf_gamesrv.NetworkHandler
                 // bHosted scan as fallback). Without it the host's JOIN_HOST record and
                 // the personal packets below are never sent and the client times out
                 // with "connection to host delayed" after loading.
+                // sHostTeam/sHostIndex/bHosted are kept in lockstep with the boss slot
+                // by CRoomMgmt.SyncHostInfo; refresh once more here so the recovery never
+                // reads stale identity fields.
+                g_pChannelMgmt.SyncHostInfo(nChannelID, nRoomID);
                 if (cRoomInfo.sHostIndex >= 0)
                 {
                     nHostClientKey = cRoomInfo.sHostTeam == TEAM_INDEX_GLOBAL_RISK
@@ -572,6 +576,54 @@ namespace cf_gamesrv.NetworkHandler
             if (cHostContext != null) tGameServerInfo.nGhostPlayCnt = cHostContext.tStatInfo.nGhostPlayCount;
             tGameServerInfo.szGameLogSerial = cRoomInfo.szGameLogSerial;
 
+            // 1.0 client endpoint layout selection (see PROTO_GAMESERVER_INFO_10 above).
+            //   bin     - 3.0 binary struct
+            //   str     - plain ASCII "IP:PORT"
+            //   res+str - result byte followed by ASCII "IP:PORT"
+            //   bin10   - original 1.0 cf_cgamesrv.exe 20-byte body (addr first):
+            //             { u32 gameAddr; u32 gamePort; u16 mapType; u16 hostTeam;
+            //               u16 hostIndex; 6 x zero }
+            //   bin10r  - bin10 with first two u32 swapped: { u32 gamePort; u32 gameAddr; ... }
+            //             VERIFIED 2027-01-01 on the 1.0 crossfire.exe: it reads port=u16@0
+            //             (network byte order) and addr=u32@4. Default now.
+            var nGsInfoSize = (ushort) Marshal.SizeOf(tGameServerInfo);
+            object gsInfoBody = tGameServerInfo;
+            var szGsInfoLayout = (Environment.GetEnvironmentVariable("GSINFO_LAYOUT") ?? "bin10r").Trim().ToLowerInvariant();
+            if (szGsInfoLayout == "str" || szGsInfoLayout == "res+str")
+            {
+                var szEndpoint = new global::System.Net.IPAddress(tStartHostResult.gameAddr).ToString()
+                    + ":" + tStartHostResult.gamePort;
+                var aBody = new List<byte>();
+                if (szGsInfoLayout == "res+str") aBody.Add(0x01);
+                aBody.AddRange(global::System.Text.Encoding.ASCII.GetBytes(szEndpoint));
+                aBody.Add(0x00);
+                while (aBody.Count < 132) aBody.Add(0x00);
+                gsInfoBody = new MM_PK.PROTO_GAMESERVER_INFO_10 { aBody = aBody.ToArray() };
+                nGsInfoSize = 132;
+                CServerLog.GetLogger().info(
+                    "[GAMESERVER_INFO] 1.0 layout '{0}' endpoint='{1}' (addr=0x{2:X8} port={3})",
+                    szGsInfoLayout, szEndpoint, tStartHostResult.gameAddr, tStartHostResult.gamePort);
+            }
+            else if (szGsInfoLayout == "bin10" || szGsInfoLayout == "bin10r")
+            {
+                var bSwap = szGsInfoLayout == "bin10r";
+                var tGsInfo10 = new MM_PK.PROTO_GAMESERVER_INFO_10BIN
+                {
+                    nAddr0 = bSwap ? tStartHostResult.gamePort : tStartHostResult.gameAddr,
+                    nAddr1 = bSwap ? tStartHostResult.gameAddr : tStartHostResult.gamePort,
+                    sMapType = unchecked((ushort) tGameServerInfo.nMapType),
+                    sHostTeam = unchecked((ushort) tGameServerInfo.sHostTeam),
+                    sHostIndex = unchecked((ushort) tGameServerInfo.sHostIndex),
+                    aTail = new byte[6],
+                };
+                gsInfoBody = tGsInfo10;
+                nGsInfoSize = (ushort) Marshal.SizeOf(tGsInfo10);
+                CServerLog.GetLogger().info(
+                    "[GAMESERVER_INFO] 1.0 layout '{0}' nAddr0=0x{1:X8} nAddr1=0x{2:X8} (addr=0x{3:X8} port={4})",
+                    szGsInfoLayout, tGsInfo10.nAddr0, tGsInfo10.nAddr1,
+                    tStartHostResult.gameAddr, tStartHostResult.gamePort);
+            }
+
 #if DEBUG
             var nDbgStartMembers = 0;
             for (var dbgI = 0; dbgI < P_SZ.MM_ROOM_TEAM_MAX_USER; dbgI++)
@@ -598,6 +650,71 @@ namespace cf_gamesrv.NetworkHandler
             g_pChannelMgmt.SetIsLoading(nChannelID, nRoomID, false);
             g_pChannelMgmt.SetRecvedHostResult(nChannelID, nRoomID, true);
 
+            // 1.0: the host is flagged bStartMember=true by IsAllReady (a boss counts as
+            // ready), so the "ready but not yet a start member" loop further down never
+            // emits the host's 2/09 GAMEJOIN. Without that 2/09 the engine never receives
+            // the host's 0x35C user record (hostsrv WM_COPYDATA dwData=12) and the client
+            // UDP join finds no such player -> "connection to host delayed". Send the host
+            // record explicitly, before GAMESERVER_INFO reaches the client, so the engine
+            // has time to register it while the client processes the endpoint/loads.
+            if (cRoomInfo.m_bCSModeFlag && nHostClientKey >= 0)
+            {
+                var tHostJoin = new PROTO_GMGMT_GAMEJOIN();
+                var bHostSlotFound = false;
+                for (var i = 0; i < P_SZ.MM_ROOM_TEAM_MAX_USER; i++)
+                {
+                    if (cRoomInfo.m_aBlackListPlayers[i].nClientKey == nHostClientKey)
+                    {
+                        CopyUserInfo(ref tHostJoin.tProtoJoinHost.sUserInfo,
+                            ref cRoomInfo.m_aBlackListPlayers[i], i, cRoomInfo.bEliteMode,
+                            cRoomInfo.eGameRule, cRoomInfo.nRealMapType);
+                        bHostSlotFound = true;
+                        break;
+                    }
+
+                    if (cRoomInfo.m_aGlobalRiskPlayers[i].nClientKey == nHostClientKey)
+                    {
+                        CopyUserInfo(ref tHostJoin.tProtoJoinHost.sUserInfo,
+                            ref cRoomInfo.m_aGlobalRiskPlayers[i], i, cRoomInfo.bEliteMode,
+                            cRoomInfo.eGameRule, cRoomInfo.nRealMapType);
+                        bHostSlotFound = true;
+                        break;
+                    }
+                }
+
+                if (bHostSlotFound)
+                {
+                    tHostJoin.dwGameServerManagerKeyIP = cRoomInfo.dwGameServerManagerKeyIP;
+                    tHostJoin.nGameServerManagerKey = cRoomInfo.nGameServerManagerKey;
+                    tHostJoin.nChannelNumber = nChannelID;
+                    tHostJoin.nRoomNumber = nRoomID;
+                    tHostJoin.tRound = cRoomInfo.cRound;
+
+                    if (tHostJoin.dwGameServerManagerKeyIP == 0 ||
+                        tHostJoin.nGameServerManagerKey < 0)
+                    {
+                        CServerLog.GetLogger().error(
+                            "[MGMT_STARTING_GAME_RESULT] host 2/09 has bad GSM key: gsmIP=0x{0:X8} gsmKey={1} (ch={2}, room={3}); 2/03 did not set the room key",
+                            tHostJoin.dwGameServerManagerKeyIP, tHostJoin.nGameServerManagerKey,
+                            nChannelID, nRoomID);
+                    }
+
+                    var bHostSent = CGmsLink10.SendGameJoin10(ref tHostJoin);
+                    CServerLog.GetLogger().info(
+                        "[MGMT_STARTING_GAME_RESULT] host 2/09 sent={0} key={1} team={2} slot={3} gsmIP=0x{4:X8} gsmKey={5} ch={6} room={7} usn={8} name='{9}'",
+                        bHostSent, nHostClientKey, cRoomInfo.sHostTeam, cRoomInfo.sHostIndex,
+                        tHostJoin.dwGameServerManagerKeyIP, tHostJoin.nGameServerManagerKey,
+                        nChannelID, nRoomID, cHostContext.tStatInfo.nUserID,
+                        cHostContext.tStatInfo.szCallName);
+                }
+                else
+                {
+                    CServerLog.GetLogger().error(
+                        "[MGMT_STARTING_GAME_RESULT] host 2/09 NOT sent: no slot holds hostKey={0} (team={1}, slot={2})",
+                        nHostClientKey, cRoomInfo.sHostTeam, cRoomInfo.sHostIndex);
+                }
+            }
+
             // 1.0 CS-mode (GMS-managed ServerAppHost) room: the lobby host is just a
             // regular player on the game port, so it must receive GAMESERVER_INFO too.
             // In direct host mode the host gets its endpoint through PROTOCOL_START_HOST
@@ -606,7 +723,7 @@ namespace cf_gamesrv.NetworkHandler
                 cRoomInfo.m_bCSModeFlag ? -1 : nHostClientKey,
                 nChannelID, nRoomID, true,
                 PROTOCOL_MATCHMAKING, PROTOCOL_GAMESERVER_INFO, 0,
-                tGameServerInfo);
+                gsInfoBody, nGsInfoSize);
             
             SendChangeChannelRoomList(CHANNELROOM.CHANNELROOM_CHANGE, -1, nChannelID, nRoomID, -1);
 
@@ -621,7 +738,9 @@ namespace cf_gamesrv.NetworkHandler
                 if (cRoomInfo.m_aBlackListPlayers[i].nClientKey >= 0 &&
                     cRoomInfo.m_aBlackListPlayers[i].nClientKey != 10000 &&
                     !cRoomInfo.m_aBlackListPlayers[i].bStartMember &&
-                    cRoomInfo.m_aBlackListPlayers[i].bReady)
+                    cRoomInfo.m_aBlackListPlayers[i].bReady &&
+                    !(cRoomInfo.m_bCSModeFlag &&
+                      cRoomInfo.m_aBlackListPlayers[i].nClientKey == nHostClientKey))
                 {
                     g_pChannelMgmt.SetPlay(nChannelID, nRoomID, 
                         cRoomInfo.m_aBlackListPlayers[i].nClientKey, true, true, out _, out _);
@@ -653,7 +772,9 @@ namespace cf_gamesrv.NetworkHandler
                 if (cRoomInfo.m_aGlobalRiskPlayers[i].nClientKey >= 0 &&
                     cRoomInfo.m_aGlobalRiskPlayers[i].nClientKey != 10000 &&
                     !cRoomInfo.m_aGlobalRiskPlayers[i].bStartMember &&
-                    cRoomInfo.m_aGlobalRiskPlayers[i].bReady)
+                    cRoomInfo.m_aGlobalRiskPlayers[i].bReady &&
+                    !(cRoomInfo.m_bCSModeFlag &&
+                      cRoomInfo.m_aGlobalRiskPlayers[i].nClientKey == nHostClientKey))
                 {
                     g_pChannelMgmt.SetPlay(nChannelID, nRoomID, 
                         cRoomInfo.m_aGlobalRiskPlayers[i].nClientKey, true, true, out _, out _);

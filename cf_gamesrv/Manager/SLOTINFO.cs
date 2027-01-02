@@ -85,6 +85,7 @@ namespace cf_gamesrv.Manager
             nClientKey = cContext.nClientKey;
             nUserID = cContext.tStatInfo.nUserID;
             bIsBoss = true;
+            bHosted = true;
             bIsBots = false;
             bIsObserver = false;
             
